@@ -59,7 +59,8 @@ export function PatientEdit() {
     addPatient
   } = useMonitoring();
 
-  const isCreateMode = id === 'new';
+  // On /<entity>/new there is no [id] segment, so params.id is undefined.
+  const isCreateMode = !id || id === 'new';
 
   // Find patient from global context or use default for new
   const existingPatient = globalPatients.find(p => p.id === id);

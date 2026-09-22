@@ -66,7 +66,7 @@ export function EPrescribing() {
                       Drug Interaction Warning
                     </h4>
                     <p className="text-xs text-amber-700 mt-1">
-                      Potential interaction detected with patient's current
+                      Potential interaction detected with patient&apos;s current
                       medication (Warfarin). Risk of increased bleeding.
                     </p>
                   </div>

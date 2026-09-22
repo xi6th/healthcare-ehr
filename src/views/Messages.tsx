@@ -1,8 +1,11 @@
 import React from 'react';
 import { motion } from 'framer-motion';
 import { Search, Send, Paperclip, MoreVertical, Phone, Video } from 'lucide-react';
-import { messages, currentUser } from '@/data/mock';
+import { currentUser } from '@/data/mock';
+import { useMonitoring } from '@/contexts/MonitoringContext';
 export function Messages() {
+  const { messages } = useMonitoring();
+
   return <div className="h-[calc(100vh-8rem)] flex bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
       {/* Sidebar List */}
       <div className="w-80 border-r border-slate-200 flex flex-col">
@@ -100,7 +103,7 @@ export function Messages() {
             <div className="max-w-[70%]">
               <div className="bg-blue-600 p-3 rounded-2xl rounded-tr-none shadow-sm text-white">
                 <p className="text-sm">
-                  I see the alert. I'm reviewing her latest blood gas results
+                  I see the alert. I&apos;m reviewing her latest blood gas results
                   now. Has the nebulizer treatment started?
                 </p>
               </div>

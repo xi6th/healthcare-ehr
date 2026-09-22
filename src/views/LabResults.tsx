@@ -2,22 +2,24 @@ import React, { useState, useMemo, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
 import { FileText, Upload, Download, Search, Filter, CheckCircle, Clock, AlertCircle, Eye, Edit, Trash2, CheckSquare, Square, ChevronLeft, ChevronRight } from 'lucide-react';
-import { patients } from '@/data/mock';
 import { useMonitoring } from '@/contexts/MonitoringContext';
 export function LabResults() {
   const router = useRouter();
-  const { labResults, deleteLabResult } = useMonitoring();
+  const { labResults, patients, deleteLabResult } = useMonitoring();
   const [selectedLabs, setSelectedLabs] = useState<string[]>([]);
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(10);
   const [searchTerm, setSearchTerm] = useState('');
 
-  // Flatten all lab results from patients
-  const allLabs = useMemo(() => patients.flatMap(p => p.labResults.map(l => ({
-    ...l,
-    patientName: p.name,
-    mrn: p.mrn
-  }))), [patients]);
+  // Join lab results with their patient for display
+  const allLabs = useMemo(() => labResults.map(l => {
+    const patient = patients.find(p => p.id === l.patientId);
+    return {
+      ...l,
+      patientName: patient?.name ?? 'Unknown patient',
+      mrn: patient?.mrn ?? '—'
+    };
+  }), [labResults, patients]);
 
   const filteredLabs = useMemo(() => {
     return allLabs.filter(lab =>

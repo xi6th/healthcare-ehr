@@ -1,47 +1,21 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { Search, Filter, Plus, Clock, CheckCircle, AlertCircle, Activity, Edit, Download, Trash2, CheckSquare, Square, ChevronLeft, ChevronRight } from 'lucide-react';
-import { patients } from '@/data/mock';
 import { useMonitoring } from '@/contexts/MonitoringContext';
 
 export function Orders() {
   const router = useRouter();
-  const { deleteOrder } = useMonitoring();
+  const { orders, deleteOrder } = useMonitoring();
   const [selectedOrders, setSelectedOrders] = useState<string[]>([]);
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(10);
   const [searchTerm, setSearchTerm] = useState('');
 
-  const orders = [{
-    id: 1,
-    type: 'Lab',
-    name: 'CBC with Diff',
-    patient: 'Sarah Jenkins',
-    priority: 'Routine',
-    status: 'Pending',
-    date: 'Oct 24, 10:30 AM'
-  }, {
-    id: 2,
-    type: 'Imaging',
-    name: 'Chest X-Ray',
-    patient: 'Emily Davis',
-    priority: 'STAT',
-    status: 'In Progress',
-    date: 'Oct 24, 11:15 AM'
-  }, {
-    id: 3,
-    type: 'Medication',
-    name: 'Lisinopril 10mg',
-    patient: 'Robert Chen',
-    priority: 'Routine',
-    status: 'Completed',
-    date: 'Oct 23, 09:00 AM'
-  }];
 
   const filteredOrders = useMemo(() => {
     return orders.filter(order =>
       order.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      order.patient.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      order.patientName.toLowerCase().includes(searchTerm.toLowerCase()) ||
       order.type.toLowerCase().includes(searchTerm.toLowerCase())
     );
   }, [orders, searchTerm]);
@@ -98,7 +72,7 @@ export function Orders() {
 
     const csv = [
       ['Order Name', 'Type', 'Patient', 'Priority', 'Status', 'Date'].join(','),
-      ...dataToExport.map(o => [o.name, o.type, o.patient, o.priority, o.status, o.date].join(','))
+      ...dataToExport.map(o => [o.name, o.type, o.patientName, o.priority, o.status, o.date].join(','))
     ].join('\n');
 
     const blob = new Blob([csv], { type: 'text/csv' });
@@ -209,7 +183,7 @@ export function Orders() {
                     <p className="text-xs text-slate-500">{order.type}</p>
                   </div>
                 </td>
-                <td className="px-6 py-4 text-slate-900">{order.patient}</td>
+                <td className="px-6 py-4 text-slate-900">{order.patientName}</td>
                 <td className="px-6 py-4">
                   <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${order.priority === 'STAT' ? 'bg-red-100 text-red-800' : 'bg-slate-100 text-slate-600'}`}>
                     {order.priority}

@@ -70,7 +70,7 @@ export function ReceptionistDashboard() {
         {/* Today's Appointments */}
         <div className="lg:col-span-2 bg-white rounded-xl border border-slate-200 p-6">
           <div className="flex items-center justify-between mb-6">
-            <h2 className="text-lg font-semibold text-slate-900">Today's Schedule</h2>
+            <h2 className="text-lg font-semibold text-slate-900">Today&apos;s Schedule</h2>
             <div className="flex gap-2">
               <button
                 onClick={() => setView('today')}

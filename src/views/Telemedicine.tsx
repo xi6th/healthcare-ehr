@@ -117,7 +117,7 @@ export function Telemedicine() {
                     Ready to Start Consultation
                   </h3>
                   <p className="text-slate-400 text-sm mb-6 max-w-md mx-auto">
-                    Click "Start Instant Visit" to begin the video call. The patient will be notified to join.
+                    Click &quot;Start Instant Visit&quot; to begin the video call. The patient will be notified to join.
                   </p>
                   <div className="flex items-center justify-center gap-4 text-sm text-slate-400">
                     <div className="flex items-center gap-2">

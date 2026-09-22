@@ -23,7 +23,8 @@ export function OrderEdit() {
   const router = useRouter();
   const { orders, addOrder, updateOrder } = useMonitoring();
 
-  const isCreateMode = id === 'new';
+  // On /<entity>/new there is no [id] segment, so params.id is undefined.
+  const isCreateMode = !id || id === 'new';
   const existingOrder = orders.find(o => o.id === id);
 
   const [formData, setFormData] = useState<Order>(

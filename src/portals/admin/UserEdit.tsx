@@ -10,7 +10,8 @@ export function UserEdit() {
   const router = useRouter()
   const params = useParams()
   const { user: currentUser, getUserById, addUser, updateUser } = useAuth()
-  const isEditMode = params.id !== 'new'
+  // On /admin/users/new there is no [id] segment, so params.id is undefined.
+  const isEditMode = Boolean(params.id) && params.id !== 'new'
 
   const [formData, setFormData] = useState({
     name: '',

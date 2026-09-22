@@ -2,19 +2,21 @@ import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
 import { ClipboardList, Plus, CheckCircle, Clock, FileEdit, ChevronRight, User, Edit, Download, Trash2, CheckSquare, Square } from 'lucide-react';
-import { patients } from '@/data/mock';
 import { useMonitoring } from '@/contexts/MonitoringContext';
 
 export function TreatmentPlans() {
   const router = useRouter();
-  const { deleteTreatmentPlan } = useMonitoring();
+  const { treatmentPlans, patients, deleteTreatmentPlan } = useMonitoring();
   const [selectedPlans, setSelectedPlans] = useState<string[]>([]);
 
-  const allPlans = patients.flatMap(p => p.treatmentPlans.map(tp => ({
-    ...tp,
-    patientName: p.name,
-    mrn: p.mrn
-  })));
+  const allPlans = treatmentPlans.map(tp => {
+    const patient = patients.find(p => p.id === tp.patientId);
+    return {
+      ...tp,
+      patientName: patient?.name ?? 'Unknown patient',
+      mrn: patient?.mrn ?? '—'
+    };
+  });
 
   const handleSelectPlan = (planId: string) => {
     setSelectedPlans(prev =>

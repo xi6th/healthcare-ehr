@@ -1,12 +1,11 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { Search, Plus, Filter, Edit, Download, User, Mail, Phone, Trash2, CheckSquare, Square, ChevronLeft, ChevronRight } from 'lucide-react';
-import { staffMembers } from '@/data/mock';
 import { useMonitoring } from '@/contexts/MonitoringContext';
 
 export function StaffManagement() {
   const router = useRouter();
-  const { deleteStaff } = useMonitoring();
+  const { staffMembers, deleteStaff } = useMonitoring();
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedStaff, setSelectedStaff] = useState<string[]>([]);
   const [currentPage, setCurrentPage] = useState(1);

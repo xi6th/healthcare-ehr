@@ -25,7 +25,8 @@ export function AppointmentEdit() {
   const router = useRouter();
   const { appointments: contextAppointments, addAppointment, updateAppointment } = useMonitoring();
 
-  const isCreateMode = id === 'new';
+  // On /<entity>/new there is no [id] segment, so params.id is undefined.
+  const isCreateMode = !id || id === 'new';
   const existingAppointment = contextAppointments.find(a => a.id === id);
 
   const [activeTab, setActiveTab] = useState('details');

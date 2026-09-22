@@ -18,7 +18,7 @@ export function AppointmentCalendar() {
   return <div className="bg-white p-6 rounded-xl border border-slate-100 shadow-sm h-full">
       <div className="flex justify-between items-center mb-6">
         <h3 className="text-lg font-semibold text-slate-800">
-          Today's Schedule
+          Today&apos;s Schedule
         </h3>
         <button className="text-slate-400 hover:text-slate-600">
           <MoreHorizontal className="w-5 h-5" />

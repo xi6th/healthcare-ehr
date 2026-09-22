@@ -21,7 +21,8 @@ export function MessageEdit() {
   const router = useRouter();
   const { messages, addMessage, updateMessage } = useMonitoring();
 
-  const isCreateMode = id === 'new';
+  // On /<entity>/new there is no [id] segment, so params.id is undefined.
+  const isCreateMode = !id || id === 'new';
   const existingMessage = messages.find(m => m.id === id);
 
   const [formData, setFormData] = useState<Message>(

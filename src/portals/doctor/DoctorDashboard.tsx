@@ -102,7 +102,7 @@ export function DoctorDashboard() {
         {/* Today's Appointments */}
         <div className="bg-white rounded-xl border border-slate-200 p-6">
           <div className="flex items-center justify-between mb-6">
-            <h2 className="text-lg font-semibold text-slate-900">Today's Schedule</h2>
+            <h2 className="text-lg font-semibold text-slate-900">Today&apos;s Schedule</h2>
             <button onClick={() => router.push('/appointments')} className="text-sm text-blue-600 hover:text-blue-700 font-medium">
               View All
             </button>

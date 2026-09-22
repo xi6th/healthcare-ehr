@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
 import { Calendar as CalendarIcon, Clock, User, CheckCircle, XCircle, Plus, Edit, Trash2, Download, CheckSquare, Square } from 'lucide-react';
-import { appointments } from '@/data/mock';
 import { useRouter } from 'next/navigation';
+import { useMonitoring } from '@/contexts/MonitoringContext';
 export function Appointments() {
   const router = useRouter();
+  const { appointments, deleteAppointment } = useMonitoring();
   const [selectedAppointments, setSelectedAppointments] = useState<string[]>([]);
 
   const handleSelectAppointment = (appointmentId: string) => {
@@ -34,8 +35,7 @@ export function Appointments() {
     if (selectedAppointments.length === 0) return;
 
     if (confirm(`Are you sure you want to delete ${selectedAppointments.length} appointment(s)?`)) {
-      // TODO: Implement delete from context
-      console.log('Deleting appointments:', selectedAppointments);
+      selectedAppointments.forEach(id => deleteAppointment(id));
       setSelectedAppointments([]);
     }
   };

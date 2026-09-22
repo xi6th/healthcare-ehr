@@ -24,7 +24,8 @@ export function StaffEdit() {
   const router = useRouter();
   const { staffMembers, addStaff, updateStaff } = useMonitoring();
 
-  const isCreateMode = id === 'new';
+  // On /<entity>/new there is no [id] segment, so params.id is undefined.
+  const isCreateMode = !id || id === 'new';
   const existingStaff = staffMembers.find(s => s.id === id);
 
   const [formData, setFormData] = useState<Staff>(

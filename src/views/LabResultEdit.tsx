@@ -23,7 +23,8 @@ export function LabResultEdit() {
   const router = useRouter();
   const { labResults, addLabResult, updateLabResult } = useMonitoring();
 
-  const isCreateMode = id === 'new';
+  // On /<entity>/new there is no [id] segment, so params.id is undefined.
+  const isCreateMode = !id || id === 'new';
   const existingLabResult = labResults.find(l => l.id === id);
 
   const [formData, setFormData] = useState<LabResult>(

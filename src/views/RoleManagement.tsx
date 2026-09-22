@@ -1,12 +1,11 @@
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Shield, Plus, Edit, Download, Users, Trash2, CheckSquare, Square } from 'lucide-react';
-import { roles } from '@/data/mock';
 import { useMonitoring } from '@/contexts/MonitoringContext';
 
 export function RoleManagement() {
   const router = useRouter();
-  const { deleteRole } = useMonitoring();
+  const { roles, deleteRole } = useMonitoring();
   const [selectedRoles, setSelectedRoles] = useState<string[]>([]);
 
   const handleSelectRole = (roleId: string) => {

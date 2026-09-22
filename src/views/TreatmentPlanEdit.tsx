@@ -28,7 +28,8 @@ export function TreatmentPlanEdit() {
   const router = useRouter();
   const { treatmentPlans, addTreatmentPlan, updateTreatmentPlan } = useMonitoring();
 
-  const isCreateMode = id === 'new';
+  // On /<entity>/new there is no [id] segment, so params.id is undefined.
+  const isCreateMode = !id || id === 'new';
   const existingPlan = treatmentPlans.find(tp => tp.id === id);
 
   const [formData, setFormData] = useState<TreatmentPlan>(

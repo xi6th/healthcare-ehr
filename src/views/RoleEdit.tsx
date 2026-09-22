@@ -30,7 +30,8 @@ export function RoleEdit() {
   const router = useRouter();
   const { roles, addRole, updateRole } = useMonitoring();
 
-  const isCreateMode = id === 'new';
+  // On /<entity>/new there is no [id] segment, so params.id is undefined.
+  const isCreateMode = !id || id === 'new';
   const existingRole = roles.find(r => r.id === id);
 
   const [formData, setFormData] = useState<Role>(
