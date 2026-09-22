@@ -15,13 +15,13 @@ const DEFAULT_ROLE: Role = {
 };
 
 const DEFAULT_PERMISSIONS: Permission[] = [
-  { module: 'Patients', actions: { view: false, create: false, edit: false, delete: false } },
-  { module: 'Appointments', actions: { view: false, create: false, edit: false, delete: false } },
-  { module: 'Labs', actions: { view: false, create: false, edit: false, delete: false } },
-  { module: 'Orders', actions: { view: false, create: false, edit: false, delete: false } },
-  { module: 'Treatment Plans', actions: { view: false, create: false, edit: false, delete: false } },
-  { module: 'Staff', actions: { view: false, create: false, edit: false, delete: false } },
-  { module: 'Messages', actions: { view: false, create: false, edit: false, delete: false } }
+  { module: 'Patients', actions: { view: false, create: false, edit: false, delete: false, approve: false } },
+  { module: 'Appointments', actions: { view: false, create: false, edit: false, delete: false, approve: false } },
+  { module: 'Labs', actions: { view: false, create: false, edit: false, delete: false, approve: false } },
+  { module: 'Orders', actions: { view: false, create: false, edit: false, delete: false, approve: false } },
+  { module: 'Treatment Plans', actions: { view: false, create: false, edit: false, delete: false, approve: false } },
+  { module: 'Staff', actions: { view: false, create: false, edit: false, delete: false, approve: false } },
+  { module: 'Messages', actions: { view: false, create: false, edit: false, delete: false, approve: false } }
 ];
 
 export function RoleEdit() {
@@ -132,14 +132,14 @@ export function RoleEdit() {
                 </h3>
                 <div className="flex gap-2">
                   <button
-                    onClick={() => handlePermissionsChange(DEFAULT_PERMISSIONS.map(p => ({ ...p, actions: { view: true, create: true, edit: true, delete: true } })))}
+                    onClick={() => handlePermissionsChange(DEFAULT_PERMISSIONS.map(p => ({ ...p, actions: { view: true, create: true, edit: true, delete: true, approve: true } })))}
                     className="text-xs text-blue-600 hover:underline"
                   >
                     Grant All
                   </button>
                   <span className="text-slate-300">|</span>
                   <button
-                    onClick={() => handlePermissionsChange(DEFAULT_PERMISSIONS.map(p => ({ ...p, actions: { view: false, create: false, edit: false, delete: false } })))}
+                    onClick={() => handlePermissionsChange(DEFAULT_PERMISSIONS.map(p => ({ ...p, actions: { view: false, create: false, edit: false, delete: false, approve: false } })))}
                     className="text-xs text-red-600 hover:underline"
                   >
                     Revoke All

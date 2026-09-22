@@ -1,7 +1,7 @@
 'use client'
 
 import { AppLayout } from '@/components/AppLayout'
-import { PatientEdit as PatientEditContent } from '@/pages/PatientEdit'
+import { PatientEdit as PatientEditContent } from '@/views/PatientEdit'
 
 export default function PatientNewPage() {
   return (

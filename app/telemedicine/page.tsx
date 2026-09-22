@@ -1,7 +1,7 @@
 'use client'
 
 import { AppLayout } from '@/components/AppLayout'
-import { Telemedicine } from '@/pages/Telemedicine'
+import { Telemedicine } from '@/views/Telemedicine'
 
 export default function TelemedicinePage() {
   return (

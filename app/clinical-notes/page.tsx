@@ -1,7 +1,7 @@
 'use client'
 
 import { AppLayout } from '@/components/AppLayout'
-import { ClinicalNotes } from '@/pages/ClinicalNotes'
+import { ClinicalNotes } from '@/views/ClinicalNotes'
 
 export default function ClinicalNotesPage() {
   return (

@@ -1,7 +1,7 @@
 'use client'
 
 import { AppLayout } from '@/components/AppLayout'
-import { OrderEdit } from '@/pages/OrderEdit'
+import { OrderEdit } from '@/views/OrderEdit'
 
 export default function OrderEditPage() {
   return (

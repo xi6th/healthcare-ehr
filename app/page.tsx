@@ -1,7 +1,7 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import { Dashboard as DashboardContent } from '@/pages/Dashboard'
+import { Dashboard as DashboardContent } from '@/views/Dashboard'
 import { AppLayout } from '@/components/AppLayout'
 
 export default function HomePage() {

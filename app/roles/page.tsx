@@ -1,7 +1,7 @@
 'use client'
 
 import { AppLayout } from '@/components/AppLayout'
-import { RoleManagement } from '@/pages/RoleManagement'
+import { RoleManagement } from '@/views/RoleManagement'
 
 export default function RolesPage() {
   return (

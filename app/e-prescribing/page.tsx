@@ -1,7 +1,7 @@
 'use client'
 
 import { AppLayout } from '@/components/AppLayout'
-import { EPrescribing } from '@/pages/EPrescribing'
+import { EPrescribing } from '@/views/EPrescribing'
 
 export default function EPrescribingPage() {
   return (

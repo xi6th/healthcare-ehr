@@ -1,6 +1,6 @@
 import React from 'react';
-import { BarChart2, TrendingUp, Users, Activity, Download } from 'lucide-react';
-import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, BarChart, Bar, Legend } from 'recharts';
+import { BarChart2, TrendingUp, Users, Activity, Clock, Download } from 'lucide-react';
+import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, BarChart, Bar, Cell, Legend } from 'recharts';
 const admissionData = [{
   month: 'Jan',
   admissions: 120,
@@ -96,11 +96,7 @@ export function Analytics() {
         <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
           <div className="flex justify-between items-start mb-4">
             <div className="p-2 bg-amber-50 rounded-lg text-amber-600">
-              <Clock className="w-5 h-5" /> // Note: Clock not imported, using
-              Activity as placeholder if needed, but imported TrendingUp instead
-              // Note: Clock not imported, using Activity as placeholder if
-              needed, but imported TrendingUp instead
-              <TrendingUp className="w-5 h-5" />
+              <Clock className="w-5 h-5" />
             </div>
             <span className="text-xs font-medium text-red-600 bg-red-50 px-2 py-1 rounded-full">
               -2%
@@ -186,7 +182,7 @@ export function Analytics() {
                 boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)'
               }} />
                 <Bar dataKey="count" fill="#3b82f6" radius={[0, 4, 4, 0]} barSize={32}>
-                  {riskData.map((entry, index) => <cell key={`cell-${index}`} fill={entry.level === 'Critical' ? '#ef4444' : entry.level === 'High' ? '#f59e0b' : entry.level === 'Medium' ? '#3b82f6' : '#10b981'} />)}
+                  {riskData.map((entry, index) => <Cell key={`cell-${index}`} fill={entry.level === 'Critical' ? '#ef4444' : entry.level === 'High' ? '#f59e0b' : entry.level === 'Medium' ? '#3b82f6' : '#10b981'} />)}
                 </Bar>
               </BarChart>
             </ResponsiveContainer>

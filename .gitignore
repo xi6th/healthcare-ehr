@@ -39,3 +39,7 @@ logs
 *.log
 lerna-debug.log*
 .env*
+
+# stray build-dir artifacts (NTFS/FUSE)
+.next.old.*
+.fuse_hidden*

@@ -129,7 +129,7 @@ export function AppointmentEdit() {
                     <label className="block text-sm font-medium text-slate-700 mb-1">
                       Status *
                     </label>
-                    <select value={formData.status} onChange={e => setFormData({...formData, status: e.target.value})} className="w-full rounded-lg border-slate-200 text-sm">
+                    <select value={formData.status} onChange={e => setFormData({...formData, status: e.target.value as Appointment['status']})} className="w-full rounded-lg border-slate-200 text-sm">
                       <option>Scheduled</option>
                       <option>Completed</option>
                       <option>Cancelled</option>

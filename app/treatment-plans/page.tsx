@@ -1,7 +1,7 @@
 'use client'
 
 import { AppLayout } from '@/components/AppLayout'
-import { TreatmentPlans } from '@/pages/TreatmentPlans'
+import { TreatmentPlans } from '@/views/TreatmentPlans'
 
 export default function TreatmentPlansPage() {
   return (

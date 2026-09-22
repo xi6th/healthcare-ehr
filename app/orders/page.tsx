@@ -1,7 +1,7 @@
 'use client'
 
 import { AppLayout } from '@/components/AppLayout'
-import { Orders } from '@/pages/Orders'
+import { Orders } from '@/views/Orders'
 
 export default function OrdersPage() {
   return (

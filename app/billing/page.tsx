@@ -1,7 +1,7 @@
 'use client'
 
 import { AppLayout } from '@/components/AppLayout'
-import { Billing } from '@/pages/Billing'
+import { Billing } from '@/views/Billing'
 
 export default function BillingPage() {
   return (

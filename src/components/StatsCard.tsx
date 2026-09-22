@@ -1,11 +1,11 @@
 import React from 'react';
-import { ArrowUpRight, ArrowDownRight, Minus, BoxIcon } from 'lucide-react';
+import { ArrowUpRight, ArrowDownRight, Minus, type LucideIcon } from 'lucide-react';
 import { motion } from 'framer-motion';
 interface StatsCardProps {
   label: string;
   value: string;
   change: string;
-  icon: BoxIcon;
+  icon: LucideIcon;
   trend: 'up' | 'down' | 'neutral';
   alert?: boolean;
 }

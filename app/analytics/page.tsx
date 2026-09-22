@@ -1,7 +1,7 @@
 'use client'
 
 import { AppLayout } from '@/components/AppLayout'
-import { Analytics } from '@/pages/Analytics'
+import { Analytics } from '@/views/Analytics'
 
 export default function AnalyticsPage() {
   return (

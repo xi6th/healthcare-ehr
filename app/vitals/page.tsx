@@ -1,7 +1,7 @@
 'use client'
 
 import { AppLayout } from '@/components/AppLayout'
-import { LiveVitals } from '@/pages/LiveVitals'
+import { LiveVitals } from '@/views/LiveVitals'
 
 export default function VitalsPage() {
   return (

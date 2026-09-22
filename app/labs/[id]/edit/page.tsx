@@ -1,7 +1,7 @@
 'use client'
 
 import { AppLayout } from '@/components/AppLayout'
-import { LabResultEdit } from '@/pages/LabResultEdit'
+import { LabResultEdit } from '@/views/LabResultEdit'
 
 export default function LabResultEditPage() {
   return (

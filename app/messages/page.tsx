@@ -1,7 +1,7 @@
 'use client'
 
 import { AppLayout } from '@/components/AppLayout'
-import { Messages } from '@/pages/Messages'
+import { Messages } from '@/views/Messages'
 
 export default function MessagesPage() {
   return (

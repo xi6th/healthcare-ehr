@@ -1,7 +1,7 @@
 'use client'
 
 import { AppLayout } from '@/components/AppLayout'
-import { StaffManagement } from '@/pages/StaffManagement'
+import { StaffManagement } from '@/views/StaffManagement'
 
 export default function StaffPage() {
   return (

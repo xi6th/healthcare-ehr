@@ -1,28 +1,44 @@
 import React, { useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { User, FileText, Pill, AlertTriangle, Activity, TestTube, Stethoscope, Save, X, ChevronLeft, Plus, Trash2, Users, Bed } from 'lucide-react';
-import { patients, staffMembers } from '@/data/mock';
+import { patients, staffMembers, type Patient } from '@/data/mock';
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { useMonitoring } from '@/contexts/MonitoringContext';
 
-const DEFAULT_NEW_PATIENT = {
+const DEFAULT_NEW_PATIENT: Patient = {
   id: '',
   name: '',
   mrn: '',
   age: 0,
   gender: 'Male',
   dob: '',
+  bloodType: '',
   contact: '',
   address: '',
-  photoUrl: 'https://i.pravatar.cc/150?img=68',
+  condition: '',
+  department: 'General',
   status: 'Stable',
   admissionStatus: 'Outpatient',
-  department: 'General',
-  roomNumber: '',
-  admissionDate: new Date().toISOString().split('T')[0],
   isMonitored: false,
+  trend: 'stable',
+  admissionDate: new Date().toISOString().split('T')[0],
+  attendingPhysician: '',
+  photoUrl: 'https://i.pravatar.cc/150?img=68',
+  roomNumber: '',
+  medicalHistory: [],
   medications: [],
+  allergies: [],
+  labResults: [],
+  consultantNotes: [],
+  treatmentPlans: [],
   careTeam: [],
+  insurance: {
+    provider: '',
+    policyNumber: '',
+    groupNumber: '',
+    planType: '',
+    status: 'Active'
+  },
   vitals: {
     hr: 72,
     spo2: 98,

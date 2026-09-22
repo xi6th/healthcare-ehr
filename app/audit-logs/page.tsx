@@ -1,7 +1,7 @@
 'use client'
 
 import { AppLayout } from '@/components/AppLayout'
-import { AuditLogs } from '@/pages/AuditLogs'
+import { AuditLogs } from '@/views/AuditLogs'
 
 export default function AuditLogsPage() {
   return (
