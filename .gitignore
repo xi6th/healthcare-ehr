@@ -38,3 +38,4 @@ next-env.d.ts
 logs
 *.log
 lerna-debug.log*
+.env*
