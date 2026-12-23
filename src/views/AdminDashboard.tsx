@@ -1,207 +1,96 @@
 'use client'
 
 import { useState } from 'react'
+import { UserPlus, Building2, ClipboardList, KeyRound, Stethoscope, Users } from 'lucide-react'
 import { useAuth } from '@/contexts/AuthContext'
-import { Users, Shield, Settings, BarChart2, Activity, AlertTriangle, TrendingUp, CheckCircle } from 'lucide-react'
+import { useMonitoring } from '@/contexts/MonitoringContext'
 import { UserManagement } from '@/portals/admin/UserManagement'
-import { PageHeader, Tabs } from '@/components/ui/parts'
-import { Select } from '@/components/ui/Field'
-
-const TONES: Record<string, string> = {
-  blue: 'bg-mint text-forest-3',
-  green: 'bg-mint text-forest-3',
-  amber: 'bg-amber-soft text-amber',
-  orange: 'bg-amber-soft text-amber',
-  yellow: 'bg-amber-soft text-amber',
-  red: 'bg-rose-soft text-rose',
-  purple: 'bg-sky-soft text-sky',
-  emerald: 'bg-mint text-forest-3',
-}
+import { Action, Badge, Bars, DarkCard, DashboardShell, Gauge, Item, List, Panel, PersonAvatar, Reminder, Stat, StatRow, Tile, countBy } from '@/components/ui/dashboard'
+import { AppointmentTable } from '@/components/ui/features'
+import { Trends } from '@/components/ui/trends'
+import { ColumnChart } from '@/components/ui/charts'
+import { Tabs } from '@/components/ui/parts'
 
 export function AdminDashboard() {
-  const { user } = useAuth()
-  const [selectedPeriod, setSelectedPeriod] = useState('7d')
-  const [activeTab, setActiveTab] = useState<'overview' | 'users' | 'roles' | 'settings'>('overview')
+  const { user, users } = useAuth()
+  const { patients, staffMembers, roles, orders, appointments } = useMonitoring()
+  const [activeTab, setActiveTab] = useState<'overview' | 'users'>('overview')
 
-  const stats = [
-    { label: 'Total Users', value: '248', change: '+12%', icon: Users, color: 'blue' },
-    { label: 'Active Sessions', value: '43', change: '+8%', icon: Activity, color: 'green' },
-    { label: 'System Health', value: '99.9%', change: 'Stable', icon: CheckCircle, color: 'emerald' },
-    { label: 'Security Alerts', value: '2', change: '-50%', icon: AlertTriangle, color: 'amber' },
-  ]
-
-  const recentActivity = [
-    { id: 1, action: 'New user registered', user: 'Dr. Michael Brown', time: '2 minutes ago', type: 'user' },
-    { id: 2, action: 'Role permissions updated', user: 'Admin', time: '15 minutes ago', type: 'security' },
-    { id: 3, action: 'System backup completed', user: 'System', time: '1 hour ago', type: 'system' },
-    { id: 4, action: 'Failed login attempt', user: 'Unknown', time: '2 hours ago', type: 'security' },
-  ]
-
-  const systemModules = [
-    { name: 'User Management', status: 'Active', users: 248, icon: Users },
-    { name: 'Role & Permissions', status: 'Active', users: 12, icon: Shield },
-    { name: 'System Settings', status: 'Active', users: 5, icon: Settings },
-    { name: 'Analytics', status: 'Active', users: 156, icon: BarChart2 },
-  ]
+  const withStatus = (s: string) => staffMembers.filter((m) => m.status === s).length
+  const roleNames = ['admin', 'doctor', 'nurse', 'receptionist', 'patient']
+  const byRole = countBy(users, roleNames, (u) => u.role).map((d) => ({ ...d, label: d.label === 'receptionist' ? 'Reception' : d.label[0].toUpperCase() + d.label.slice(1) }))
+  const departments = Array.from(new Set(staffMembers.map((m) => m.department)))
 
   return (
-    <div className="space-y-6">
-      <PageHeader
-        title="Admin Portal"
-        description={`Welcome back, ${user?.name}. You have full system control.`}
-        actions={
-          <div className="w-44">
-            <Select aria-label="Period or unit" value={selectedPeriod} onChange={(e) => setSelectedPeriod(e.target.value)}>
-              <option value="24h">Last 24 Hours</option>
-              <option value="7d">Last 7 Days</option>
-              <option value="30d">Last 30 Days</option>
-              <option value="90d">Last 90 Days</option>
-            </Select>
-          </div>
-        }
-      />
+    <DashboardShell
+      title="Administration"
+      subtitle={`Welcome back, ${user?.name ?? 'administrator'}. Here is your organisation.`}
+      actions={<>
+        <Action href="/admin/users/new" primary icon={<UserPlus size={15} />}>Add user</Action>
+        <Action href="/settings">Settings</Action>
+      </>}
+    >
+      <Tabs className="border-b border-line" value={activeTab} onChange={setActiveTab} tabs={[{ id: 'overview', label: 'Overview' }, { id: 'users', label: 'User Management' }]} />
 
-      <Tabs
-        className="border-b border-line"
-        value={activeTab}
-        onChange={setActiveTab}
-        tabs={[
-          { id: 'overview', label: 'Overview' },
-          { id: 'users', label: 'User Management' },
-          { id: 'roles', label: 'Roles & Permissions' },
-          { id: 'settings', label: 'System Settings' },
-        ]}
-      />
+      {activeTab === 'users' ? <UserManagement /> : <>
+        <StatRow>
+          <Stat featured label="User accounts" icon={KeyRound} spark={byRole.map((d) => d.value)} value={users.length} note={`${roles.length} roles defined`} href="/admin/users" />
+          <Stat label="Staff" icon={Stethoscope} value={staffMembers.length} note={`${withStatus('Active')} active`} href="/staff" />
+          <Stat label="Patients" icon={Users} value={patients.length} note={`${patients.filter((p) => p.status === 'Critical').length} critical`} href="/patients" />
+          <Stat label="Open orders" icon={ClipboardList} value={orders.filter((o) => o.status === 'Pending' || o.status === 'In Progress').length} note={`${appointments.length} appointments on file`} href="/orders" />
+        </StatRow>
 
-      {/* Tab Content */}
-      {activeTab === 'overview' && (
-        <div className="space-y-6">
-          {/* Stats Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-            {stats.map((stat, idx) => {
-              const Icon = stat.icon
-              return (
-                <div key={idx} className="bg-surface rounded-xl border border-line p-6 hover:shadow-md transition-shadow">
-                  <div className="flex items-center justify-between mb-4">
-                    <div className={`w-12 h-12 rounded-lg ${TONES[stat.color]} flex items-center justify-center`}>
-                      <Icon className="w-6 h-6" />
-                    </div>
-                    <span className={`text-sm font-medium ${stat.change.startsWith('+') ? 'text-forest-3' : stat.change.startsWith('-') ? 'text-rose' : 'text-fg-muted'}`}>
-                      {stat.change}
-                    </span>
-                  </div>
-                  <h3 className="text-2xl font-bold text-fg">{stat.value}</h3>
-                  <p className="text-fg-muted text-sm mt-1">{stat.label}</p>
-                </div>
-              )
+        <div className="grid gap-4 lg:grid-cols-12">
+          <ColumnChart title="Orders by type and status" className="lg:col-span-7" stacked
+            data={['Lab', 'Imaging', 'Medication', 'Procedure', 'Consult'].map((type) => {
+              const of = orders.filter((o) => o.type === type)
+              return { label: type, pending: of.filter((o) => o.status === 'Pending').length, progress: of.filter((o) => o.status === 'In Progress').length, done: of.filter((o) => o.status === 'Completed').length }
             })}
-          </div>
-
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            {/* System Modules */}
-            <div className="lg:col-span-2 bg-surface rounded-xl border border-line p-6">
-              <div className="flex items-center justify-between mb-6">
-                <h2 className="text-lg font-semibold text-fg">System Modules</h2>
-                <button className="text-sm text-forest-3 hover:text-forest-3 font-medium">View All</button>
-              </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {systemModules.map((module, idx) => {
-                  const Icon = module.icon
-                  return (
-                    <div key={idx} className="flex items-center gap-4 p-4 border border-line rounded-lg hover:border-forest/25 hover:bg-mint/50 transition-all cursor-pointer">
-                      <div className="w-10 h-10 rounded-lg bg-mint flex items-center justify-center flex-shrink-0">
-                        <Icon className="w-5 h-5 text-forest-3" />
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <p className="font-medium text-fg">{module.name}</p>
-                        <p className="text-sm text-fg-muted">{module.users} users</p>
-                      </div>
-                      <span className="text-xs font-medium text-forest-3 bg-mint px-2 py-1 rounded-full">
-                        {module.status}
-                      </span>
-                    </div>
-                  )
-                })}
-              </div>
-            </div>
-
-            {/* Recent Activity */}
-            <div className="bg-surface rounded-xl border border-line p-6">
-              <h2 className="text-lg font-semibold text-fg mb-6">Recent Activity</h2>
-              <div className="space-y-4">
-                {recentActivity.map((activity) => (
-                  <div key={activity.id} className="flex items-start gap-3">
-                    <div className={`w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 ${
-                      activity.type === 'security' ? 'bg-rose-soft' :
-                      activity.type === 'user' ? 'bg-mint' : 'bg-surface-2'
-                    }`}>
-                      <div className={`w-2 h-2 rounded-full ${
-                        activity.type === 'security' ? 'bg-rose' :
-                        activity.type === 'user' ? 'bg-forest' : 'bg-ink'
-                      }`} />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm text-fg">{activity.action}</p>
-                      <p className="text-xs text-fg-muted">{activity.user} • {activity.time}</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-
-          {/* Quick Actions */}
-          <div className="bg-forest rounded-xl p-6 text-white">
-            <h2 className="text-lg font-semibold mb-4">Admin Quick Actions</h2>
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-              <button onClick={() => setActiveTab('users')} className="bg-white/10 hover:bg-white/20 rounded-lg p-4 text-left transition-all">
-                <Users className="w-6 h-6 mb-2" />
-                <p className="font-medium">Add User</p>
-                <p className="text-xs text-white/80">Create new account</p>
-              </button>
-              <button className="bg-white/10 hover:bg-white/20 rounded-lg p-4 text-left transition-all">
-                <Shield className="w-6 h-6 mb-2" />
-                <p className="font-medium">Manage Roles</p>
-                <p className="text-xs text-white/80">Update permissions</p>
-              </button>
-              <button className="bg-white/10 hover:bg-white/20 rounded-lg p-4 text-left transition-all">
-                <Settings className="w-6 h-6 mb-2" />
-                <p className="font-medium">System Config</p>
-                <p className="text-xs text-white/80">Change settings</p>
-              </button>
-              <button className="bg-white/10 hover:bg-white/20 rounded-lg p-4 text-left transition-all">
-                <BarChart2 className="w-6 h-6 mb-2" />
-                <p className="font-medium">View Reports</p>
-                <p className="text-xs text-white/80">System analytics</p>
-              </button>
-            </div>
-          </div>
+            series={[{ key: 'done', label: 'Completed' }, { key: 'pending', label: 'Pending' }, { key: 'progress', label: 'In progress' }]} />
+          <ColumnChart title="Patients by department" className="lg:col-span-5" horizontal
+            data={Array.from(new Set(patients.map((p) => p.department))).map((d) => ({ label: d, patients: patients.filter((p) => p.department === d).length }))}
+            series={[{ key: 'patients', label: 'Patients' }]} />
         </div>
-      )}
 
-      {activeTab === 'users' && (
-        <UserManagement />
-      )}
+        <div className="grid gap-4 lg:grid-cols-12">
+          <Panel title="Accounts by role" className="lg:col-span-6">
+            <Bars data={byRole} />
+          </Panel>
+          <Reminder title="Access" heading="Review who can do what" detail="Each account's role decides which pages it can open." href="/roles" action="Open roles" />
+          <Panel title="Departments" link={{ href: '/staff', label: 'All' }} className="lg:col-span-3">
+            <List empty="No departments yet.">
+              {departments.slice(0, 4).map((d) => (
+                <Item key={d} lead={<Tile><Building2 size={15} /></Tile>} title={d} detail={`${staffMembers.filter((m) => m.department === d).length} on staff`} />
+              ))}
+            </List>
+          </Panel>
 
-      {activeTab === 'roles' && (
-        <div className="bg-surface rounded-xl border border-line p-6">
-          <div className="text-center py-12">
-            <Shield className="w-12 h-12 mx-auto text-fg-subtle mb-3" />
-            <h2 className="text-lg font-semibold text-fg mb-2">Roles & Permissions</h2>
-            <p className="text-fg-muted">Manage user roles and their associated permissions</p>
-          </div>
+          <Panel title="Staff" link={{ href: '/staff', label: 'Directory' }} className="lg:col-span-5">
+            <List empty="No staff yet.">
+              {staffMembers.slice(0, 4).map((m) => (
+                <Item key={m.id} href={`/staff/${m.id}/edit`} lead={<PersonAvatar name={m.name} src={m.avatar} />} title={m.name} detail={`${m.role} · ${m.department}`}
+                  end={<Badge tone={m.status === 'Active' ? 'green' : m.status === 'On Leave' ? 'amber' : 'neutral'}>{m.status}</Badge>} />
+              ))}
+            </List>
+          </Panel>
+          <Panel title="Staff availability" className="lg:col-span-4">
+            <Gauge caption="Active" parts={[
+              { label: 'Active', value: withStatus('Active'), tone: 'good' },
+              { label: 'On leave', value: withStatus('On Leave'), tone: 'warn' },
+              { label: 'Inactive', value: withStatus('Inactive'), tone: 'rest' },
+            ]} />
+          </Panel>
+          <DarkCard title="Critical care" className="lg:col-span-3">
+            <p className="text-[44px] font-medium leading-none tabular-nums">{patients.filter((p) => p.status === 'Critical').length}</p>
+            <p className="mt-2 text-[12.5px] text-white/65">patients marked critical</p>
+            <a href="/vitals" className="mt-4 rounded-lg bg-white px-4 py-2 text-[12.5px] font-semibold text-[#06251a]">Live vitals</a>
+          </DarkCard>
         </div>
-      )}
 
-      {activeTab === 'settings' && (
-        <div className="bg-surface rounded-xl border border-line p-6">
-          <div className="text-center py-12">
-            <Settings className="w-12 h-12 mx-auto text-fg-subtle mb-3" />
-            <h2 className="text-lg font-semibold text-fg mb-2">System Settings</h2>
-            <p className="text-fg-muted">Configure system-wide settings and preferences</p>
-          </div>
-        </div>
-      )}
-    </div>
+        <AppointmentTable />
+
+        <Trends role="admin" />
+      </>}
+    </DashboardShell>
   )
 }

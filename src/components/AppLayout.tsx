@@ -2,8 +2,8 @@
 
 import { ReactNode } from 'react'
 import Link from 'next/link'
-import { usePathname } from 'next/navigation'
-import { Bell, ChevronRight, Moon, PanelLeftClose, PanelLeftOpen, Sun } from 'lucide-react'
+import { usePathname, useRouter } from 'next/navigation'
+import { Bell, ChevronRight, Moon, PanelLeftClose, PanelLeftOpen, Sun, ShieldAlert } from 'lucide-react'
 
 import { Sidebar } from './Sidebar'
 import { SearchBox } from './SearchBox'
@@ -13,7 +13,9 @@ import { useTheme } from './ui/theme'
 import { revealThemeChange } from './ui/themeReveal'
 import { useSidebar } from '@/contexts/SidebarContext'
 import { useAuth } from '@/contexts/AuthContext'
-import { DASHBOARD, NAV, isOn, locate } from '@/lib/nav'
+import { isOn, locate, navFor } from '@/lib/nav'
+import { canAccess } from '@/lib/access'
+import { useEffect } from 'react'
 
 interface AppLayoutProps {
   children: ReactNode
@@ -27,10 +29,17 @@ export function AppLayout({ children, title }: AppLayoutProps) {
   const pathname = usePathname()
   const { isCollapsed, toggleSidebar } = useSidebar()
   const { theme, toggle } = useTheme()
-  const { user } = useAuth()
+  const { user, ready } = useAuth()
+  const router = useRouter()
+  const allowed = canAccess(user?.role, pathname)
+
+  useEffect(() => {
+    if (ready && !user) router.replace('/login')
+  }, [ready, user, router])
   const here = locate(pathname)
   const record = here && pathname !== here.page.path
-  const pages = [DASHBOARD, ...NAV.flatMap((s) => s.groups).flatMap((g) => g.pages)]
+  const { top, sections } = navFor(user?.role)
+  const pages = [...top, ...sections.flatMap((s) => s.groups).flatMap((g) => g.pages)]
 
   return (
     <div className="flex min-h-screen bg-bg font-sans text-fg">
@@ -110,9 +119,21 @@ export function AppLayout({ children, title }: AppLayoutProps) {
         </nav>
 
         <main className="min-w-0 flex-1 px-5 py-8 sm:px-8 lg:px-10">
-          <div className="mx-auto max-w-[1600px]">{children}</div>
+          {/* A page the role cannot open is never rendered, so none of its records reach the screen. */}
+          <div className="w-full">{!ready || !user ? null : allowed ? children : <NoAccess />}</div>
         </main>
       </div>
+    </div>
+  )
+}
+
+function NoAccess() {
+  return (
+    <div className="mx-auto mt-10 max-w-md rounded-2xl border border-line bg-surface p-8 text-center">
+      <span className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-rose-soft text-rose"><ShieldAlert size={22} /></span>
+      <h1 className="mt-4 text-[20px] font-semibold">You do not have access to this page</h1>
+      <p className="mt-2 text-[13.5px] text-fg-muted">Your account’s role does not include it. Ask an administrator if you need it.</p>
+      <Link href="/" className="mt-5 inline-flex h-10 items-center rounded-lg bg-forest px-4 text-[13.5px] font-semibold text-white">Go to your dashboard</Link>
     </div>
   )
 }

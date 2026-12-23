@@ -1,207 +1,87 @@
 'use client'
 
-import { useState } from 'react'
+import { Plus, TestTube, CalendarCheck, FlaskConical, HeartPulse, Users } from 'lucide-react'
 import { useAuth } from '@/contexts/AuthContext'
-import { Users, Calendar, FileText, Activity, Stethoscope, Clock, TrendingUp, AlertCircle } from 'lucide-react'
-import { useRouter } from 'next/navigation'
-import { PageHeader } from '@/components/ui/parts'
-import { Select } from '@/components/ui/Field'
-
-const TONES: Record<string, string> = {
-  blue: 'bg-mint text-forest-3',
-  green: 'bg-mint text-forest-3',
-  amber: 'bg-amber-soft text-amber',
-  orange: 'bg-amber-soft text-amber',
-  yellow: 'bg-amber-soft text-amber',
-  red: 'bg-rose-soft text-rose',
-  purple: 'bg-sky-soft text-sky',
-  emerald: 'bg-mint text-forest-3',
-}
+import { useMonitoring } from '@/contexts/MonitoringContext'
+import { Action, Badge, Bars, DashboardShell, Gauge, Item, List, LiveHeart, Panel, PersonAvatar, Reminder, Stat, StatRow, Tile, countBy } from '@/components/ui/dashboard'
+import { AppointmentTable, PressureRange } from '@/components/ui/features'
+import { Trends } from '@/components/ui/trends'
+import { HeartTrend } from '@/components/ui/charts'
 
 export function DoctorDashboard() {
   const { user } = useAuth()
-  const router = useRouter()
-  const [selectedPeriod, setSelectedPeriod] = useState('today')
+  const { patients, appointments, labResults, orders } = useMonitoring()
 
-  const stats = [
-    { label: 'Today\'s Appointments', value: '12', change: '+3', icon: Calendar, color: 'blue' },
-    { label: 'Total Patients', value: '248', change: '+5', icon: Users, color: 'green' },
-    { label: 'Pending Reviews', value: '8', change: '-2', icon: FileText, color: 'amber' },
-    { label: 'Critical Patients', value: '3', change: 'Alert', icon: AlertCircle, color: 'red' },
-  ]
-
-  const todayAppointments = [
-    { id: 1, patient: 'Sarah Jenkins', time: '09:00 AM', type: 'Follow-up', status: 'completed' },
-    { id: 2, patient: 'Michael Chen', time: '10:30 AM', type: 'Initial Consult', status: 'in-progress' },
-    { id: 3, patient: 'Emma Wilson', time: '11:45 AM', type: 'Check-up', status: 'pending' },
-    { id: 4, patient: 'James Rodriguez', time: '02:00 PM', type: 'Review', status: 'pending' },
-    { id: 5, patient: 'Lisa Thompson', time: '03:30 PM', type: 'Follow-up', status: 'pending' },
-  ]
-
-  const recentPatients = [
-    { id: 1, name: 'Sarah Jenkins', condition: 'Hypertension', lastVisit: 'Today', vitals: 'Stable' },
-    { id: 2, name: 'Michael Chen', condition: 'Diabetes Type 2', lastVisit: 'Today', vitals: 'Monitoring' },
-    { id: 3, name: 'Emma Wilson', condition: 'Asthma', lastVisit: 'Yesterday', vitals: 'Stable' },
-  ]
-
-  const quickActions = [
-    { label: 'New Patient', icon: Users, path: '/patients/new', color: 'bg-forest' },
-    { label: 'Schedule Appt', icon: Calendar, path: '/appointments/new', color: 'bg-forest-3' },
-    { label: 'Prescribe', icon: FileText, path: '/e-prescribing', color: 'bg-sky' },
-    { label: 'View Labs', icon: Activity, path: '/labs', color: 'bg-amber' },
-  ]
+  const booked = appointments
+    .filter((a) => a.status === 'Scheduled' || a.status === 'Pending Approval')
+    .sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`))
+  const critical = patients.filter((p) => p.status === 'Critical')
+  const toReview = labResults.filter((l) => l.status !== 'Reviewed')
+  const nameOf = (id: string) => patients.find((p) => p.id === id)?.name ?? 'Unknown patient'
+  const next = booked[0]
 
   return (
-    <div className="space-y-6">
-      <PageHeader
-        title="Doctor Portal"
-        description={`Welcome back, Dr. ${user?.name?.split(' ')[1] || user?.name}`}
-        actions={
-          <div className="w-44">
-            <Select aria-label="Period or unit" value={selectedPeriod} onChange={(e) => setSelectedPeriod(e.target.value)}>
-              <option value="today">Today</option>
-              <option value="week">This Week</option>
-              <option value="month">This Month</option>
-            </Select>
-          </div>
-        }
-      />
+    <DashboardShell
+      title="Insights"
+      subtitle={user ? `Welcome back, ${user.name}. Here is your day at a glance.` : 'Clinical overview'}
+      actions={<>
+        <Action href="/appointments/new" primary icon={<Plus size={15} />}>New appointment</Action>
+        <Action href="/orders/new">New order</Action>
+      </>}
+    >
+      <StatRow>
+        <Stat featured label="Booked visits" icon={CalendarCheck} spark={['08', '09', '10', '11', '12', '13', '14', '15', '16', '17'].map((h) => appointments.filter((a) => a.time.startsWith(h)).length)} value={booked.length} note={`${booked.filter((a) => a.status === 'Pending Approval').length} awaiting approval`} href="/appointments" />
+        <Stat label="Patients" icon={Users} spark={patients.map((p) => p.vitals.hr)} value={patients.length} note={`${patients.filter((p) => p.isMonitored).length} on live monitoring`} href="/patients" />
+        <Stat label="Results to review" icon={FlaskConical} spark={countBy(labResults, ['Pending', 'Completed', 'Reviewed'], (l) => l.status).map((d) => d.value)} value={toReview.length} note={`${toReview.filter((l) => l.status === 'Pending').length} still pending`} href="/labs" />
+        <Stat label="Critical patients" icon={HeartPulse} spark={patients.map((p) => 100 - p.vitals.spo2)} value={critical.length} note={critical[0]?.name ?? 'None right now'} href="/vitals" />
+      </StatRow>
 
-      {/* Stats Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        {stats.map((stat, idx) => {
-          const Icon = stat.icon
-          return (
-            <div key={idx} className="bg-surface rounded-xl border border-line p-6 hover:shadow-md transition-shadow">
-              <div className="flex items-center justify-between mb-4">
-                <div className={`w-12 h-12 rounded-lg ${TONES[stat.color]} flex items-center justify-center`}>
-                  <Icon className="w-6 h-6" />
-                </div>
-                <span className={`text-sm font-medium ${stat.change.startsWith('+') ? 'text-forest-3' : stat.change.startsWith('-') ? 'text-rose' : 'text-amber'}`}>
-                  {stat.change}
-                </span>
-              </div>
-              <h3 className="text-2xl font-bold text-fg">{stat.value}</h3>
-              <p className="text-fg-muted text-sm mt-1">{stat.label}</p>
-            </div>
-          )
-        })}
+      <div className="grid gap-4 lg:grid-cols-12">
+        <HeartTrend patients={patients} className="lg:col-span-7" />
+        <PressureRange patients={patients} className="lg:col-span-5" />
       </div>
 
-      {/* Quick Actions */}
-      <div className="bg-surface rounded-xl border border-line p-6">
-        <h2 className="text-lg font-semibold text-fg mb-4">Quick Actions</h2>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          {quickActions.map((action, idx) => {
-            const Icon = action.icon
-            return (
-              <button
-                key={idx}
-                onClick={() => router.push(action.path)}
-                className={`${action.color} hover:opacity-90 rounded-lg p-4 text-white text-left transition-all`}
-              >
-                <Icon className="w-6 h-6 mb-2" />
-                <p className="font-medium">{action.label}</p>
-              </button>
-            )
-          })}
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Today's Appointments */}
-        <div className="bg-surface rounded-xl border border-line p-6">
-          <div className="flex items-center justify-between mb-6">
-            <h2 className="text-lg font-semibold text-fg">Today&apos;s Schedule</h2>
-            <button onClick={() => router.push('/appointments')} className="text-sm text-forest-3 hover:text-forest-3 font-medium">
-              View All
-            </button>
-          </div>
-          <div className="space-y-3">
-            {todayAppointments.map((apt) => (
-              <div key={apt.id} className="flex items-center gap-4 p-3 border border-line rounded-lg hover:border-forest/25 transition-all cursor-pointer">
-                <div className="w-12 h-12 rounded-lg bg-surface-2 flex flex-col items-center justify-center">
-                  <span className="text-xs text-fg-muted">{apt.time.split(' ')[0]}</span>
-                  <span className="text-sm font-semibold text-fg">{apt.time.split(' ')[1]}</span>
-                </div>
-                <div className="flex-1">
-                  <p className="font-medium text-fg">{apt.patient}</p>
-                  <p className="text-sm text-fg-muted">{apt.type}</p>
-                </div>
-                <span className={`text-xs font-medium px-2 py-1 rounded-full ${
-                  apt.status === 'completed' ? 'bg-mint text-forest-3' :
-                  apt.status === 'in-progress' ? 'bg-mint text-forest-3' :
-                  'bg-surface-2 text-fg-muted'
-                }`}>
-                  {apt.status}
-                </span>
-              </div>
+      <div className="grid gap-4 lg:grid-cols-12">
+        <Panel title="Orders by type" className="lg:col-span-6">
+          <Bars data={countBy(orders, ['Lab', 'Imaging', 'Medication', 'Procedure', 'Consult'], (o) => o.type)} />
+        </Panel>
+        <Reminder
+          title="Next visit"
+          heading={next ? `${next.type} with ${next.patientName}` : 'Nothing booked'}
+          detail={next ? `${next.date} at ${next.time}` : 'Book a visit to see it here.'}
+          href={next ? `/appointments/${next.id}/edit` : '/appointments/new'}
+          action={next ? 'Open visit' : 'Book a visit'}
+        />
+        <Panel title="To review" link={{ href: '/labs', label: 'All' }} className="lg:col-span-3">
+          <List empty="Nothing is waiting on you.">
+            {toReview.slice(0, 4).map((l) => (
+              <Item key={l.id} href={`/labs/${l.id}/edit`} lead={<Tile tone={l.status === 'Pending' ? 'amber' : 'sky'}><TestTube size={15} /></Tile>}
+                title={l.testName} detail={nameOf(l.patientId)} />
             ))}
-          </div>
-        </div>
+          </List>
+        </Panel>
 
-        {/* Recent Patients */}
-        <div className="bg-surface rounded-xl border border-line p-6">
-          <div className="flex items-center justify-between mb-6">
-            <h2 className="text-lg font-semibold text-fg">Recent Patients</h2>
-            <button onClick={() => router.push('/patients')} className="text-sm text-forest-3 hover:text-forest-3 font-medium">
-              View All
-            </button>
-          </div>
-          <div className="space-y-3">
-            {recentPatients.map((patient) => (
-              <div key={patient.id} className="flex items-center gap-4 p-3 border border-line rounded-lg hover:border-forest/25 transition-all cursor-pointer">
-                <div className="w-12 h-12 rounded-full bg-mint flex items-center justify-center">
-                  <span className="text-lg font-semibold text-forest-3">
-                    {patient.name.split(' ').map(n => n[0]).join('')}
-                  </span>
-                </div>
-                <div className="flex-1">
-                  <p className="font-medium text-fg">{patient.name}</p>
-                  <p className="text-sm text-fg-muted">{patient.condition}</p>
-                </div>
-                <div className="text-right">
-                  <p className={`text-sm font-medium ${patient.vitals === 'Stable' ? 'text-forest-3' : 'text-amber'}`}>
-                    {patient.vitals}
-                  </p>
-                  <p className="text-xs text-fg-muted">{patient.lastVisit}</p>
-                </div>
-              </div>
+        <Panel title="Patients" link={{ href: '/patients', label: 'View all' }} className="lg:col-span-5">
+          <List empty="No patients yet.">
+            {[...patients].sort((a, b) => Number(b.status === 'Critical') - Number(a.status === 'Critical')).slice(0, 4).map((p) => (
+              <Item key={p.id} href={`/patients/${p.id}/edit`} lead={<PersonAvatar name={p.name} src={p.photoUrl} />} title={p.name} detail={p.condition}
+                end={<Badge tone={p.status === 'Critical' ? 'rose' : p.status === 'Monitoring' ? 'amber' : 'green'}>{p.status}</Badge>} />
             ))}
-          </div>
-        </div>
+          </List>
+        </Panel>
+        <Panel title="Patient condition" className="lg:col-span-4">
+          <Gauge caption="Stable" parts={[
+            { label: 'Stable', value: patients.filter((p) => p.status === 'Stable').length, tone: 'good' },
+            { label: 'Monitoring', value: patients.filter((p) => p.status === 'Monitoring').length, tone: 'warn' },
+            { label: 'Critical', value: critical.length, tone: 'bad' },
+          ]} />
+        </Panel>
+        <LiveHeart patients={patients} className="lg:col-span-3" />
       </div>
 
-      {/* Pending Tasks */}
-      <div className="bg-amber-soft rounded-xl border border-amber/25 p-6">
-        <div className="flex items-center gap-3 mb-4">
-          <AlertCircle className="w-6 h-6 text-amber" />
-          <h2 className="text-lg font-semibold text-fg">Attention Required</h2>
-        </div>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div className="bg-surface rounded-lg p-4">
-            <p className="text-sm font-medium text-fg">3 Lab Results</p>
-            <p className="text-xs text-fg-muted mt-1">Awaiting your review</p>
-            <button onClick={() => router.push('/labs')} className="mt-2 text-sm text-forest-3 hover:text-forest-3 font-medium">
-              Review Now →
-            </button>
-          </div>
-          <div className="bg-surface rounded-lg p-4">
-            <p className="text-sm font-medium text-fg">5 Prescriptions</p>
-            <p className="text-xs text-fg-muted mt-1">Need to be renewed</p>
-            <button onClick={() => router.push('/e-prescribing')} className="mt-2 text-sm text-forest-3 hover:text-forest-3 font-medium">
-              Renew Now →
-            </button>
-          </div>
-          <div className="bg-surface rounded-lg p-4">
-            <p className="text-sm font-medium text-fg">2 Critical Patients</p>
-            <p className="text-xs text-fg-muted mt-1">Require immediate attention</p>
-            <button onClick={() => router.push('/vitals')} className="mt-2 text-sm text-forest-3 hover:text-forest-3 font-medium">
-              View Vitals →
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
+      <AppointmentTable />
+
+      <Trends role="doctor" />
+    </DashboardShell>
   )
 }

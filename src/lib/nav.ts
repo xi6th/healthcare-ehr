@@ -1,6 +1,8 @@
+import type { UserRole } from '@/contexts/AuthContext'
+import { canAccess } from './access'
 import {
   Activity, BarChart2, Briefcase, Calendar, Droplet, CheckSquare, ClipboardList, DollarSign, FileText, HeartPulse,
-  LayoutDashboard, MessageSquare, Pill, Settings, Shield, ShieldAlert, Stethoscope, Target, TestTube, UserCog,
+  LayoutDashboard, MessageSquare, PieChart, Pill, Settings, Shield, ShieldAlert, Stethoscope, Target, TestTube, UserCog,
   Users, Video, type LucideIcon,
 } from 'lucide-react'
 
@@ -9,6 +11,16 @@ export type NavGroup = { id: string; label: string; icon: LucideIcon; pages: Nav
 
 /** The one list of pages: the sidebar, breadcrumbs, mobile nav and search palette all read it. */
 export const DASHBOARD: NavPage = { path: '/', label: 'Dashboard', icon: LayoutDashboard }
+
+export const INSIGHTS: NavPage = { path: '/insights', label: 'Insights', icon: PieChart }
+
+/** The patient portal's own pages, listed flat under the dashboard. */
+export const MY_PAGES: NavPage[] = [
+  { path: '/my/visits', label: 'My visits', icon: Calendar },
+  { path: '/my/medicines', label: 'My medicines', icon: Pill },
+  { path: '/my/results', label: 'My results', icon: TestTube },
+  { path: '/settings', label: 'Settings', icon: Settings },
+]
 
 export const NAV: { label: string; groups: NavGroup[] }[] = [
   {
@@ -72,6 +84,17 @@ export const NAV: { label: string; groups: NavGroup[] }[] = [
     ],
   },
 ]
+
+/** What one role's sidebar holds: the pages at the top, then only the sections it can open. */
+export function navFor(role: UserRole | undefined) {
+  const patient = role === 'patient'
+  const top = [DASHBOARD, patient ? { ...INSIGHTS, label: 'My health' } : INSIGHTS, ...(patient ? MY_PAGES : [])]
+  const sections = patient ? [] : NAV.map((section) => ({
+    ...section,
+    groups: section.groups.map((g) => ({ ...g, pages: g.pages.filter((p) => canAccess(role, p.path)) })).filter((g) => g.pages.length),
+  })).filter((section) => section.groups.length)
+  return { top: role ? top : [], sections: role ? sections : [] }
+}
 
 export const isOn = (pathname: string, path: string) =>
   path === '/' ? pathname === '/' : pathname === path || pathname.startsWith(path + '/')

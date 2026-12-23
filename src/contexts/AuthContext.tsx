@@ -36,6 +36,8 @@ export type Permission =
 interface AuthContextType {
   user: User | null;
   isAuthenticated: boolean;
+  /** False until the saved session has been read. */
+  ready: boolean;
   users: User[];
   login: (email: string, password: string) => Promise<boolean>;
   logout: () => void;
@@ -146,6 +148,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   });
 
+  const [ready, setReady] = useState(false);
+
   // Persist users to localStorage whenever they change
   useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -168,6 +172,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         localStorage.removeItem('ehr_current_user');
       }
     }
+    setReady(true);
   }, []);
 
   const login = async (email: string, password: string): Promise<boolean> => {
@@ -255,6 +260,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     <AuthContext.Provider value={{
       user,
       isAuthenticated: !!user,
+      ready,
       users,
       login,
       logout,

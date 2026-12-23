@@ -1,6 +1,6 @@
 # MediPulse.ai: Electronic Health Records
 
-A front-end prototype of an Electronic Health Records (EHR) system, with role-based dashboards, patient management, a simulated live vitals monitor and AI-assisted clinical note drafting.
+A front-end prototype of an Electronic Health Records (EHR) system, with a separate portal for each role, patient management, a blood donor register, a simulated live vitals monitor and AI-assisted clinical note drafting.
 
 ![Next.js](https://img.shields.io/badge/Next.js-15-000000?logo=nextdotjs)
 ![React](https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=black)
@@ -8,7 +8,7 @@ A front-end prototype of an Electronic Health Records (EHR) system, with role-ba
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-3.4-06B6D4?logo=tailwindcss&logoColor=white)
 
 > [!WARNING]
-> **This is a demo, not a medical system.** It has no database, no real authentication and no server-side access control. Never enter real patient information. See [Limitations and security](#limitations-and-security).
+> **This is a demo, not a medical system.** It has no database, no real authentication and no server-side access control; the role restrictions run in the browser. Never enter real patient information. See [Limitations and security](#limitations-and-security).
 
 ## Contents
 
@@ -86,7 +86,19 @@ This draft comes from the local template, with no API key set.
 
 ![Patient records in the dark theme](docs/screenshots/dark-mode.png)
 
+### Insights
+
+Charts and figures for each role. The trend charts use invented sample history and are labelled as such.
+
+![Doctor's Insights page](docs/screenshots/insights.png)
+
+### Patient body map
+
+![Body map with switchable body systems](docs/screenshots/body-map.png)
+
 ### Role dashboards
+
+Each role signs in to its own portal, with its own sidebar.
 
 <table>
   <tr>
@@ -116,9 +128,13 @@ This draft comes from the local template, with no API key set.
 
 ## Features
 
-### Role-based dashboards
+### A portal for each role
 
-The home page changes with the signed-in role: **Admin**, **Doctor**, **Nurse**, **Receptionist** or **Patient**. The dashboard figures and lists are fixed sample content.
+**Admin**, **Doctor**, **Nurse**, **Front desk** and **Patient** each get their own sidebar, search results and dashboard. See [Roles and permissions](#roles-and-permissions) for who can open what.
+
+- **Dashboard** (`/`): a greeting, three headline figures, current patients, progress, recent activity, a calendar of booked visits and quick links.
+- **Insights** (`/insights`): charts for each role, an appointment board and doctor availability for the front desk, and health history for patients. The **Trends** charts are invented sample data.
+- **Patient portal**: the patient's visits, medicines and results, and a body map with seven switchable body systems. All of it is sample information, because demo patient accounts are not linked to a patient record.
 
 ### Records you can create, edit and delete
 
@@ -138,6 +154,10 @@ Changes are saved in your browser.
 
 Patients, appointments, orders, lab results, treatment plans, staff and roles also support **bulk actions** and **CSV export**.
 
+### Dialysis, transplants and blood donors
+
+Patient records hold dialysis sessions and transplant histories with donor details. The **Blood Donors** register suggests compatible donors for a patient, including rare types. It is a screening aid and does not replace a laboratory crossmatch.
+
 ### Live vitals
 
 Heart rate, blood pressure, temperature, SpO2 and respiratory rate for monitored patients, refreshed every 3 seconds, with a fullscreen mode. The readings are **randomly simulated**, not from any device.
@@ -148,7 +168,7 @@ Draft a SOAP-structured note from a short encounter summary and the selected pat
 
 ### Interface previews
 
-These screens show the intended design using sample content, and are not functional workflows yet: Telemedicine, E-Prescribing, Consultants, Billing, Analytics, Quality Measures, Audit Logs and Settings.
+These screens show the intended design using sample content, and are not functional workflows yet: Telemedicine, E-Prescribing, Consultants, Billing, Analytics, Quality Measures, Audit Logs and Settings. Settings shows the signed-in user's details but does not save changes.
 
 ## Quick start
 
@@ -275,7 +295,7 @@ flowchart LR
 | Layer | Technology |
 | --- | --- |
 | Framework | Next.js 15 (App Router) |
-| UI | React 18, Tailwind CSS 3.4 |
+| UI | React 18, Tailwind CSS 3.4, shadcn/ui |
 | Language | TypeScript (strict mode) |
 | Charts | Recharts |
 | Animation | Framer Motion |
@@ -287,6 +307,9 @@ flowchart LR
 | --- | --- |
 | `/login` | Sign in |
 | `/` | Dashboard for your role |
+| `/insights` | Charts and figures for your role (**My health** for patients) |
+| `/my/visits`, `/my/medicines`, `/my/results` | Patient's own pages |
+| `/blood-donors`, `/blood-donors/new`, `/blood-donors/[id]/edit` | Blood donor register |
 | `/patients`, `/patients/new`, `/patients/[id]/edit` | Patient records |
 | `/vitals` | Live vitals |
 | `/appointments`, `/appointments/new`, `/appointments/[id]/edit` | Appointments |
@@ -300,34 +323,24 @@ flowchart LR
 | `/admin/users`, `/admin/users/new`, `/admin/users/[id]/edit` | User accounts |
 | `/telemedicine`, `/e-prescribing`, `/consultants` | Previews |
 | `/billing`, `/analytics`, `/quality-measures`, `/audit-logs`, `/settings` | Previews |
-| `/unauthorized` | Access denied page |
+| `/unauthorized` | Standalone access denied page |
 
 ## Roles and permissions
 
-`src/contexts/AuthContext.tsx` defines the intended permission model:
+`src/lib/access.ts` states which pages each role can open. The sidebar, search, mobile menu, dashboard links and a page guard all follow it. Opening a blocked address shows a "no access" screen, and signed-out visitors are sent to `/login`.
 
-| Permission area | Admin | Doctor | Nurse | Receptionist | Patient |
-| --- | :---: | :---: | :---: | :---: | :---: |
-| View patients | ✅ | ✅ | ✅ | ✅ | |
-| Edit patients | ✅ | ✅ | ✅ | | |
-| Delete patients | ✅ | | | | |
-| View appointments | ✅ | ✅ | ✅ | ✅ | ✅ |
-| Edit appointments | ✅ | ✅ | ✅ | ✅ | |
-| Delete appointments | ✅ | | | | |
-| View labs | ✅ | ✅ | ✅ | | |
-| Edit labs | ✅ | ✅ | | | |
-| View prescriptions | ✅ | ✅ | ✅ | | ✅ |
-| Create prescriptions | ✅ | ✅ | | | |
-| View billing | ✅ | | | ✅ | |
-| Edit billing | ✅ | | | | |
-| Manage staff and roles | ✅ | | | | |
-| Analytics and system settings | ✅ | | | | |
-| View all records | ✅ | ✅ | | | |
+| Portal | Can open |
+| --- | --- |
+| Admin | Everything except the patient's own pages |
+| Doctor | Dashboard, Insights, Settings, patients, vitals, notes, treatment plans, appointments, telemedicine, messages, prescribing, orders, lab results, blood donors, consultants |
+| Nurse | Dashboard, Insights, Settings, patients, vitals, notes, appointments, messages, blood donors; lists only for orders, lab results and treatment plans |
+| Front desk | Dashboard, Insights, Settings, patient list and registration, appointments, messages, billing |
+| Patient | Dashboard, My health, their visits, medicines and results, Settings |
 
 > [!IMPORTANT]
-> **These permissions are not enforced yet.** A `ProtectedRoute` component exists in `src/components/`, but no page uses it. Every route can be opened directly, signed in or not, and the sidebar shows all items to every role.
+> **This is not security.** The check runs in the browser and all records are loaded there, so it can be bypassed. Real access control has to happen on a server.
 
-The **Roles** screens are separate from this model: editing a role there does not change what any user can do.
+Some buttons inside pages are still shown to roles that cannot use them; they lead to the "no access" screen. `AuthContext` also defines finer permissions, and the **Roles** screens edit role definitions; neither changes the page access above.
 
 ## Data and persistence
 
@@ -345,6 +358,7 @@ Seed data lives in `src/data/mock.ts`. It is demo content. On first use it is co
 | `ehr_messages` | Messages |
 | `ehr_staff` | Staff directory |
 | `ehr_roles` | Role definitions |
+| `ehr_blood_donors` | Blood donor register |
 
 Data is **per browser** and is not shared between users or devices. To reset to the seed data, run this in the browser console and reload:
 
@@ -363,12 +377,13 @@ Some screens read the seed data directly, so your edits may not appear on them. 
 ├── app/                  # Next.js routes
 │   └── api/ai/note/      # Note drafting endpoint
 ├── src/
-│   ├── components/       # Layout, sidebar, cards, charts, modals
+│   ├── components/       # Layout, sidebar, cards, charts, modals, shadcn/ui
 │   ├── contexts/         # Auth, records and sidebar state
 │   ├── data/             # Seed data and types
-│   ├── lib/              # Navigation helpers
+│   ├── lib/              # Navigation and role access
 │   ├── portals/          # Admin, doctor, nurse, receptionist, patient
 │   └── views/            # Screen components
+├── public/anatomy/       # Body system drawings and their credits
 ├── tailwind.config.js
 └── tsconfig.json         # "@/*" maps to "src/*"
 ```
@@ -390,11 +405,11 @@ npm run start
 This project is **not suitable for real patient data** and makes no HIPAA, GDPR or other compliance claim.
 
 - Sign-in is checked in the browser, against one shared password
-- Permissions are not enforced on any route
+- Role restrictions are enforced in the browser only
 - Records are stored unencrypted in `localStorage`
 - There is no database, audit trail or backup
 - The AI endpoint is open to any caller
-- Header search and notifications are visual only
+- Notifications are visual only
 - There are no automated tests
 
 ## Roadmap
@@ -402,7 +417,7 @@ This project is **not suitable for real patient data** and makes no HIPAA, GDPR 
 Suggested next steps toward a real application:
 
 - [ ] Server-side authentication and sessions
-- [ ] Enforce role permissions on routes and APIs
+- [ ] Enforce role permissions on the server and APIs
 - [ ] Protect and rate-limit the AI endpoint
 - [ ] Database with audit logging
 - [ ] Save clinical notes to the patient record
@@ -412,5 +427,7 @@ Suggested next steps toward a real application:
 ## Credits
 
 The initial UI was generated with [Magic Patterns](https://magicpatterns.com) ([source design](https://www.magicpatterns.com/c/vxj4quycteztcspq2upykw)) and later migrated to Next.js.
+
+The body system drawings in `public/anatomy/` come from Wikimedia Commons and keep their own licences, some of which require credit and share-alike. See [their credits](public/anatomy/CREDITS.md).
 
 No license file is included, so no general permission to reuse the code is granted.

@@ -8,7 +8,8 @@ import { ChevronDown, LogOut } from 'lucide-react'
 
 import { useSidebar } from '@/contexts/SidebarContext'
 import { useAuth } from '@/contexts/AuthContext'
-import { DASHBOARD, NAV, isOn, type NavGroup } from '@/lib/nav'
+import { portalName } from '@/lib/access'
+import { isOn, navFor, type NavGroup } from '@/lib/nav'
 import { Avatar } from './ui/Avatar'
 import { Logo } from './ui/Logo'
 
@@ -21,7 +22,7 @@ export function Sidebar() {
   const router = useRouter()
   const { isCollapsed } = useSidebar()
   const { user, logout } = useAuth()
-  const home = isOn(pathname, DASHBOARD.path)
+  const { top, sections } = navFor(user?.role)
 
   return (
     <aside
@@ -34,26 +35,34 @@ export function Sidebar() {
         {!isCollapsed && (
           <span className="min-w-0">
             <span className="block truncate text-[15px] font-bold">MediPulse.ai</span>
-            <span className="block text-[12.5px] text-fg-subtle">Health records</span>
+            <span className="block text-[12.5px] text-fg-subtle">{user ? portalName(user.role) : 'Health records'}</span>
           </span>
         )}
       </div>
 
       <nav aria-label="Primary" className={`mt-5 flex-1 overflow-y-auto overflow-x-hidden text-[14.5px] ${isCollapsed ? 'px-2' : 'px-3'}`}>
-        <Link
-          href="/"
-          title={isCollapsed ? DASHBOARD.label : undefined}
-          aria-current={home ? 'page' : undefined}
-          className={`relative mb-4 flex items-center gap-3 rounded-lg py-2.5 transition-colors duration-150 ${isCollapsed ? 'justify-center' : 'px-3'} ${
-            home ? 'font-semibold text-fg' : 'font-medium text-fg-muted hover:text-fg'
-          }`}
-        >
-          {home && <span className="absolute bottom-2 left-0 top-2 w-[2px] rounded-full bg-forest-3" />}
-          <DASHBOARD.icon size={19} strokeWidth={home ? 2.1 : 1.75} className={home ? 'text-forest-3' : ''} />
-          {!isCollapsed && DASHBOARD.label}
-        </Link>
+        <div className="mb-4 space-y-0.5">
+          {top.map(({ path, label, icon: Icon }) => {
+            const on = isOn(pathname, path)
+            return (
+              <Link
+                key={path}
+                href={path}
+                title={isCollapsed ? label : undefined}
+                aria-current={on ? 'page' : undefined}
+                className={`relative flex items-center gap-3 rounded-lg py-2.5 transition-colors duration-150 ${isCollapsed ? 'justify-center' : 'px-3'} ${
+                  on ? 'font-semibold text-fg' : 'font-medium text-fg-muted hover:text-fg'
+                }`}
+              >
+                {on && <span className="absolute bottom-2 left-0 top-2 w-[2px] rounded-full bg-forest-3" />}
+                <Icon size={19} strokeWidth={on ? 2.1 : 1.75} className={on ? 'text-forest-3' : ''} />
+                {!isCollapsed && label}
+              </Link>
+            )
+          })}
+        </div>
 
-        {NAV.map((section) => (
+        {sections.map((section) => (
           <div key={section.label} className="mb-5">
             {isCollapsed ? (
               <div className="mx-auto mb-2 h-px w-6 bg-line" />

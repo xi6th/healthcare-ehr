@@ -194,7 +194,7 @@ export function ChoiceChips({
             key={o}
             aria-pressed={on}
             onClick={() => onChange(multiple ? (on ? value.filter((v) => v !== o) : [...value, o]) : [o])}
-            className={`whitespace-nowrap rounded-full border px-3.5 py-2 text-[13px] font-semibold transition-colors duration-150 ease-out ${
+            className={`whitespace-nowrap rounded-lg border px-3.5 py-2 text-[13px] font-semibold transition-colors duration-150 ease-out ${
               on ? 'border-forest bg-forest text-white' : 'border-line-2 bg-surface text-fg-muted hover:border-fg-subtle hover:text-fg'
             }`}
           >

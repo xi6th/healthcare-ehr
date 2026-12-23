@@ -128,3 +128,17 @@ input[type='radio'] {
     scroll-behavior: auto !important;
   }
 }
+
+/* Sign-in heart monitor: 72 beats a minute, 7 beats across the screen. */
+.ecg-sweep { animation: ecg-reveal 5.8333s linear infinite; }
+.ecg-dot { animation: ecg-across 5.8333s linear infinite, ecg-height 0.8333s linear infinite; }
+/* The squeeze lands on the tall spike, 0.461s into each beat. */
+.ecg-heart { animation: ecg-thump 0.8333s ease-out 0.461s infinite; }
+@keyframes ecg-reveal { from { clip-path: inset(-20% 100% -20% 0); } to { clip-path: inset(-20% 0 -20% 0); } }
+@keyframes ecg-across { from { left: 0; } to { left: 100%; } }
+@keyframes ecg-height { 0.00% { top: 58.33%; } 30.00% { top: 58.33%; } 34.67% { top: 48.33%; } 39.33% { top: 58.33%; } 46.67% { top: 58.33%; } 50.00% { top: 70.00%; } 55.33% { top: 8.33%; } 60.67% { top: 88.33%; } 64.67% { top: 58.33%; } 78.00% { top: 58.33%; } 84.00% { top: 43.33%; } 90.00% { top: 58.33%; } 100.00% { top: 58.33%; } }
+@keyframes ecg-thump { 0% { transform: scale(1); } 10% { transform: scale(1.32); } 22% { transform: scale(1.04); } 32% { transform: scale(1.18); } 55%, 100% { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) {
+  .ecg-sweep, .ecg-heart { animation: none; }
+  .ecg-dot { display: none; }
+}

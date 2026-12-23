@@ -5,22 +5,24 @@ import { useRouter } from 'next/navigation'
 import { CornerDownLeft, Search, User, type LucideIcon } from 'lucide-react'
 
 import { useMonitoring } from '@/contexts/MonitoringContext'
-import { DASHBOARD, NAV } from '@/lib/nav'
+import { useAuth } from '@/contexts/AuthContext'
+import { canAccess } from '@/lib/access'
+import { navFor } from '@/lib/nav'
 
 type Item = { id: string; group: 'Go to' | 'Patients'; title: string; subtitle: string; href: string; icon: LucideIcon }
 
-const PAGES: Item[] = [
-  { id: 'p-/', group: 'Go to', title: DASHBOARD.label, subtitle: 'Home', href: '/', icon: DASHBOARD.icon },
-  ...NAV.flatMap((s) => s.groups).flatMap((g) =>
-    g.pages.map((p) => ({ id: `p-${p.path}`, group: 'Go to' as const, title: p.label, subtitle: g.label, href: p.path, icon: p.icon })),
-  ),
-]
 
 /** Top-bar search with ⌘K / Ctrl+K: pages and patients. */
 export function SearchBox() {
   const router = useRouter()
   const listId = useId()
   const { patients } = useMonitoring()
+  const { user } = useAuth()
+  const pages = useMemo<Item[]>(() => {
+    const { top, sections } = navFor(user?.role)
+    const item = (p: (typeof top)[number], subtitle: string): Item => ({ id: `p-${p.path}`, group: 'Go to', title: p.label, subtitle, href: p.path, icon: p.icon })
+    return [...top.map((p) => item(p, 'Home')), ...sections.flatMap((s) => s.groups).flatMap((g) => g.pages.map((p) => item(p, g.label)))]
+  }, [user?.role])
   const [query, setQuery] = useState('')
   const [active, setActive] = useState(0)
   const [open, setOpen] = useState(false)
@@ -28,13 +30,14 @@ export function SearchBox() {
 
   const results = useMemo(() => {
     const q = query.trim().toLowerCase()
-    if (!q) return PAGES.slice(0, 8)
+    if (!q) return pages.slice(0, 8)
     const people: Item[] = patients
       .filter((p) => `${p.name} ${p.mrn}`.toLowerCase().includes(q))
+      .filter(() => canAccess(user?.role, '/patients'))
       .slice(0, 5)
-      .map((p) => ({ id: p.id, group: 'Patients', title: p.name, subtitle: `${p.mrn} · ${p.department}`, href: `/patients/${p.id}/edit`, icon: User }))
-    return [...PAGES.filter((i) => `${i.title} ${i.subtitle}`.toLowerCase().includes(q)).slice(0, 6), ...people]
-  }, [query, patients])
+      .map((p) => ({ id: p.id, group: 'Patients', title: p.name, subtitle: `${p.mrn} · ${p.department}`, href: canAccess(user?.role, `/patients/${p.id}/edit`) ? `/patients/${p.id}/edit` : '/patients', icon: User }))
+    return [...pages.filter((i) => `${i.title} ${i.subtitle}`.toLowerCase().includes(q)).slice(0, 6), ...people]
+  }, [query, patients, pages, user?.role])
   const current = Math.min(active, results.length - 1)
 
   useEffect(() => {

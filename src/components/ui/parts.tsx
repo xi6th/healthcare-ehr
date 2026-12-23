@@ -111,13 +111,13 @@ export function Segmented<T extends string>({
   onChange: (id: T) => void
 }) {
   return (
-    <div className="inline-flex rounded-full border border-line bg-surface p-1">
+    <div className="inline-flex rounded-lg border border-line bg-surface p-1">
       {options.map((o) => (
         <button
           key={o.id}
           onClick={() => onChange(o.id)}
           aria-pressed={o.id === value}
-          className={`flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-[13px] font-semibold transition-colors duration-150 ease-out ${
+          className={`flex items-center gap-1.5 whitespace-nowrap rounded-md px-3 py-1.5 text-[13px] font-semibold transition-colors duration-150 ease-out ${
             o.id === value ? 'bg-forest text-white' : 'text-fg-muted hover:text-fg'
           }`}
         >

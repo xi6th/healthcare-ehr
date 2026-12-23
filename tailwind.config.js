@@ -5,6 +5,19 @@ export default {
   theme: {
     extend: {
       colors: {
+        // shadcn/ui names, pointing at the same tokens so both sets of components match.
+        background: 'rgb(var(--c-bg) / <alpha-value>)',
+        foreground: 'rgb(var(--c-fg) / <alpha-value>)',
+        card: { DEFAULT: 'rgb(var(--c-surface) / <alpha-value>)', foreground: 'rgb(var(--c-fg) / <alpha-value>)' },
+        popover: { DEFAULT: 'rgb(var(--c-surface) / <alpha-value>)', foreground: 'rgb(var(--c-fg) / <alpha-value>)' },
+        primary: { DEFAULT: 'rgb(var(--c-forest) / <alpha-value>)', foreground: '#ffffff' },
+        secondary: { DEFAULT: 'rgb(var(--c-surface-2) / <alpha-value>)', foreground: 'rgb(var(--c-fg) / <alpha-value>)' },
+        muted: { DEFAULT: 'rgb(var(--c-surface-2) / <alpha-value>)', foreground: 'rgb(var(--c-fg-muted) / <alpha-value>)' },
+        accent: { DEFAULT: 'rgb(var(--c-surface-2) / <alpha-value>)', foreground: 'rgb(var(--c-fg) / <alpha-value>)' },
+        destructive: { DEFAULT: 'rgb(var(--c-rose) / <alpha-value>)', foreground: '#ffffff' },
+        border: 'rgb(var(--c-line) / <alpha-value>)',
+        input: 'rgb(var(--c-line-2) / <alpha-value>)',
+        ring: 'rgb(var(--c-forest-3) / <alpha-value>)',
         'bg': 'rgb(var(--c-bg) / <alpha-value>)',
         'surface': 'rgb(var(--c-surface) / <alpha-value>)',
         'surface-2': 'rgb(var(--c-surface-2) / <alpha-value>)',
