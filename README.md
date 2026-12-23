@@ -467,8 +467,6 @@ Suggested next steps toward a real application:
 
 ## Credits
 
-The initial UI was generated with [Magic Patterns](https://magicpatterns.com) ([source design](https://www.magicpatterns.com/c/vxj4quycteztcspq2upykw)) and later migrated to Next.js.
-
 The body system drawings in `public/anatomy/` come from Wikimedia Commons and keep their own licences, some of which require credit and share-alike. See [their credits](public/anatomy/CREDITS.md).
 
 No license file is included, so no general permission to reuse the code is granted.
