@@ -10,6 +10,10 @@ A front-end prototype of an Electronic Health Records (EHR) system, with sign-up
 > [!WARNING]
 > **This is a demo, not a medical system.** It has no database, no real authentication and no server-side access control; the role restrictions run in the browser. Never enter real patient information. See [Limitations and security](#limitations-and-security).
 
+![Animated fullscreen live vitals, switching from light to dark theme](docs/screenshots/live-vitals.gif)
+
+*Live vitals in fullscreen: simulated readings refresh every 3 seconds, in the light or dark theme.*
+
 ## Contents
 
 - [Screenshots](#screenshots)
@@ -69,12 +73,6 @@ All names and records shown are demo data.
     <td><img src="docs/screenshots/lab-results.png" alt="Lab results"></td>
   </tr>
 </table>
-
-### Live vitals in fullscreen
-
-Readings refresh every 3 seconds, and the view follows the light or dark theme. All readings are simulated.
-
-![Animated fullscreen live vitals, switching from light to dark theme](docs/screenshots/live-vitals.gif)
 
 ### Patient record and transplant history
 
