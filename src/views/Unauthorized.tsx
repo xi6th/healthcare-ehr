@@ -1,62 +1,43 @@
 'use client'
 
 import Link from 'next/link'
-import { ShieldX, Home, LogOut } from 'lucide-react'
-import { useAuth } from '@/contexts/AuthContext'
 import { useRouter } from 'next/navigation'
+import { Home, LogOut, ShieldAlert } from 'lucide-react'
+import { AuthLayout } from '@/components/AuthLayout'
+import { Button } from '@/components/ui/Button'
+import { useAuth } from '@/contexts/AuthContext'
 
 export function Unauthorized() {
   const { user, logout } = useAuth()
   const router = useRouter()
 
-  const handleLogout = () => {
-    logout()
-    router.push('/login')
-  }
-
   return (
-    <div className="min-h-screen bg-surface-2 flex items-center justify-center p-4">
-      <div className="max-w-md w-full">
-        <div className="bg-surface rounded-2xl shadow-lg border border-line p-8 text-center">
-          <div className="w-16 h-16 bg-rose-soft rounded-full flex items-center justify-center mx-auto mb-6">
-            <ShieldX className="w-8 h-8 text-rose" />
-          </div>
-
-          <h1 className="text-2xl font-bold text-fg mb-2">Access Denied</h1>
-          <p className="text-fg-muted mb-6">
-            {user
-              ? `Sorry, ${user.name}. You don't have permission to access this page.`
-              : 'You need to sign in to access this page.'
-            }
-          </p>
-
-          <div className="space-y-3">
-            <Link
-              href="/"
-              className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-forest hover:bg-forest-2 text-white font-medium rounded-lg transition-colors"
-            >
-              <Home className="w-4 h-4" />
-              Go to Dashboard
-            </Link>
-
-            {user && (
-              <button
-                onClick={handleLogout}
-                className="w-full flex items-center justify-center gap-2 px-4 py-3 border border-line hover:bg-surface-2 text-fg font-medium rounded-lg transition-colors"
-              >
-                <LogOut className="w-4 h-4" />
-                Sign Out
-              </button>
-            )}
-          </div>
-
-          <div className="mt-6 pt-6 border-t border-line">
-            <p className="text-xs text-fg-subtle">
-              If you believe this is an error, please contact your system administrator.
-            </p>
-          </div>
-        </div>
+    <AuthLayout
+      title="Access denied"
+      subtitle={user ? `${user.name}, you do not have access to this page.` : 'You need to sign in to see this page.'}
+    >
+      <div className="mt-8 space-y-3">
+        <p className="flex items-start gap-2.5 rounded-xl border border-rose/25 bg-rose-soft p-3.5 text-[13px] text-rose">
+          <ShieldAlert size={16} className="mt-0.5 shrink-0" />
+          Your account’s role does not include it. Ask an administrator if you need it.
+        </p>
+        <Link href={user ? '/' : '/login'} className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-forest text-[14px] font-semibold text-white hover:opacity-90">
+          <Home size={16} /> {user ? 'Go to your dashboard' : 'Sign in'}
+        </Link>
+        {user && (
+          <Button
+            variant="secondary"
+            size="lg"
+            className="w-full !rounded-xl"
+            onClick={() => {
+              logout()
+              router.push('/login')
+            }}
+          >
+            <LogOut size={16} /> Sign in as someone else
+          </Button>
+        )}
       </div>
-    </div>
+    </AuthLayout>
   )
 }

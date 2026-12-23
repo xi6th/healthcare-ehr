@@ -62,6 +62,10 @@ export function Settings() {
                 <Input type="text" defaultValue={user.role} disabled />
               </div>
               <div>
+                <label className="mb-1.5 block text-[13px] font-semibold">Organisation</label>
+                <Input type="text" defaultValue={user.organization ?? 'Not set'} disabled />
+              </div>
+              <div>
                 <label className="mb-1.5 block text-[13px] font-semibold">Department</label>
                 <Input type="text" defaultValue={user.department ?? 'Not set'} disabled />
               </div>

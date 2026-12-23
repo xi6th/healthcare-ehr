@@ -1,6 +1,6 @@
 # MediPulse.ai: Electronic Health Records
 
-A front-end prototype of an Electronic Health Records (EHR) system, with a separate portal for each role, patient management, a blood donor register, a simulated live vitals monitor and AI-assisted clinical note drafting.
+A front-end prototype of an Electronic Health Records (EHR) system, with sign-up and password reset, a separate portal for each role, patient management, a blood donor register, a simulated live vitals monitor and AI-assisted clinical note drafting.
 
 ![Next.js](https://img.shields.io/badge/Next.js-15-000000?logo=nextdotjs)
 ![React](https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=black)
@@ -15,7 +15,7 @@ A front-end prototype of an Electronic Health Records (EHR) system, with a separ
 - [Screenshots](#screenshots)
 - [Features](#features)
 - [Quick start](#quick-start)
-- [Demo accounts](#demo-accounts)
+- [Accounts](#accounts)
 - [Configuration](#configuration)
 - [AI clinical notes](#ai-clinical-notes)
 - [Architecture](#architecture)
@@ -32,9 +32,22 @@ A front-end prototype of an Electronic Health Records (EHR) system, with a separ
 
 All names and records shown are demo data.
 
-### Sign in
+### Sign in and accounts
 
 ![Sign-in page with demo accounts](docs/screenshots/login.png)
+
+<table>
+  <tr>
+    <th width="33%">Sign up</th>
+    <th width="33%">Reset password</th>
+    <th width="33%">Access denied</th>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/signup.png" alt="Sign-up form with organisation, name, email and password"></td>
+    <td><img src="docs/screenshots/forgot-password.png" alt="Reset password form"></td>
+    <td><img src="docs/screenshots/access-denied.png" alt="Access denied screen"></td>
+  </tr>
+</table>
 
 ### Clinical work
 
@@ -128,13 +141,21 @@ Each role signs in to its own portal, with its own sidebar.
 
 ## Features
 
+### Sign in, sign up and password reset
+
+All of these share one full-screen design with a live pulse, in light and dark themes.
+
+- **Sign in** with a demo account or one you created.
+- **Sign up** (`/signup`) with your organisation, name, email and a password of at least 8 characters. It creates a **patient** account only. The organisation is a label shown in Settings; it does not separate records.
+- **Reset password** (`/forgot-password`) sets a new password on screen for an account created through sign-up. No email is sent.
+
 ### A portal for each role
 
 **Admin**, **Doctor**, **Nurse**, **Front desk** and **Patient** each get their own sidebar, search results and dashboard. See [Roles and permissions](#roles-and-permissions) for who can open what.
 
 - **Dashboard** (`/`): a greeting, three headline figures, current patients, progress, recent activity, a calendar of booked visits and quick links.
 - **Insights** (`/insights`): charts for each role, an appointment board and doctor availability for the front desk, and health history for patients. The **Trends** charts are invented sample data.
-- **Patient portal**: the patient's visits, medicines and results, and a body map with seven switchable body systems. All of it is sample information, because demo patient accounts are not linked to a patient record.
+- **Patient portal**: the patient's visits, medicines and results, and a body map with seven switchable body systems. All of it is sample information, because patient accounts are not linked to a patient record.
 
 ### Records you can create, edit and delete
 
@@ -149,10 +170,11 @@ Changes are saved in your browser.
 | Treatment plans | Diagnosis, goals, timeline and approval status |
 | Staff | Directory with department, status and credentials |
 | Roles | Role definitions with access levels |
-| Users | Demo sign-in accounts (`/admin/users`) |
+| Users | Sign-in accounts (`/admin/users`) |
+| Blood donors | Contact, blood type, antigen details and availability |
 | Messages | Compose and edit, with Normal or Urgent priority |
 
-Patients, appointments, orders, lab results, treatment plans, staff and roles also support **bulk actions** and **CSV export**.
+Patients, appointments, orders, lab results, treatment plans, staff and roles also support **bulk actions** and **CSV export**. The blood donor register exports to CSV too.
 
 ### Dialysis, transplants and blood donors
 
@@ -181,7 +203,9 @@ npm install
 npm run dev
 ```
 
-Open [http://localhost:3000/login](http://localhost:3000/login) and sign in with a demo account.
+Open [http://localhost:3000/login](http://localhost:3000/login) and sign in with a demo account, or create a patient account.
+
+Sign-up and password reset need `localhost` or HTTPS. They are refused if you open the app over plain HTTP at a network address.
 
 | Command | Description |
 | --- | --- |
@@ -190,9 +214,11 @@ Open [http://localhost:3000/login](http://localhost:3000/login) and sign in with
 | `npm run start` | Serve the production build |
 | `npm run lint` | Run ESLint |
 
-## Demo accounts
+## Accounts
 
-Every account uses the password **`password123`**.
+### Demo accounts
+
+The five demo accounts use the password **`password123`**.
 
 | Role | Email | Name |
 | --- | --- | --- |
@@ -203,6 +229,10 @@ Every account uses the password **`password123`**.
 | Patient | `patient@medipulse.ai` | John Smith |
 
 Users added in **User Management** also sign in with `password123`, whatever password is entered on the form.
+
+### Accounts created through sign-up
+
+These are patient accounts with their own password, saved in your browser. They work only in that browser. If an administrator changes the email address of one, reset its password before signing in with the new address.
 
 ## Configuration
 
@@ -288,8 +318,8 @@ flowchart LR
     R -- "if API key is set" --> C[Anthropic API]
 ```
 
-- **Pages are thin.** Each file in `app/` wraps a view in `AppLayout`.
-- **State lives in React context.** `AuthContext` handles sign-in and users, `MonitoringContext` holds clinical and administrative records, and `SidebarContext` handles layout.
+- **Pages are thin.** Each file in `app/` renders a view. Signed-in screens sit inside `AppLayout`; sign-in, sign-up, reset and access denied share `AuthLayout`.
+- **State lives in React context.** `AuthContext` handles sign-in, sign-up, password reset and users, `MonitoringContext` holds clinical and administrative records, and `SidebarContext` handles layout.
 - **There is one server endpoint**, the note drafting route. Everything else runs in the browser.
 
 | Layer | Technology |
@@ -306,6 +336,8 @@ flowchart LR
 | Route | Screen |
 | --- | --- |
 | `/login` | Sign in |
+| `/signup` | Create a patient account |
+| `/forgot-password` | Reset the password of a sign-up account |
 | `/` | Dashboard for your role |
 | `/insights` | Charts and figures for your role (**My health** for patients) |
 | `/my/visits`, `/my/medicines`, `/my/results` | Patient's own pages |
@@ -318,6 +350,7 @@ flowchart LR
 | `/treatment-plans`, `/treatment-plans/new`, `/treatment-plans/[id]/edit` | Treatment plans |
 | `/clinical-notes` | Clinical notes and AI drafting |
 | `/messages`, `/messages/[id]` | Messages |
+| `/api/ai/note` | Note drafting endpoint (`POST`) |
 | `/staff`, `/staff/new`, `/staff/[id]/edit` | Staff |
 | `/roles`, `/roles/new`, `/roles/[id]/edit` | Roles |
 | `/admin/users`, `/admin/users/new`, `/admin/users/[id]/edit` | User accounts |
@@ -327,7 +360,7 @@ flowchart LR
 
 ## Roles and permissions
 
-`src/lib/access.ts` states which pages each role can open. The sidebar, search, mobile menu, dashboard links and a page guard all follow it. Opening a blocked address shows a "no access" screen, and signed-out visitors are sent to `/login`.
+`src/lib/access.ts` states which pages each role can open. The sidebar, search, mobile menu, dashboard links and a page guard all follow it. Opening a blocked address shows the **Access denied** screen. Signed-out visitors to a portal page are sent to `/login`; sign-in, sign-up and password reset are open to anyone.
 
 | Portal | Can open |
 | --- | --- |
@@ -340,7 +373,7 @@ flowchart LR
 > [!IMPORTANT]
 > **This is not security.** The check runs in the browser and all records are loaded there, so it can be bypassed. Real access control has to happen on a server.
 
-Some buttons inside pages are still shown to roles that cannot use them; they lead to the "no access" screen. `AuthContext` also defines finer permissions, and the **Roles** screens edit role definitions; neither changes the page access above.
+Some buttons inside pages are still shown to roles that cannot use them; they lead to the Access denied screen. `AuthContext` also defines finer permissions, and the **Roles** screens edit role definitions; neither changes the page access above.
 
 ## Data and persistence
 
@@ -349,7 +382,7 @@ Seed data lives in `src/data/mock.ts`. It is demo content. On first use it is co
 | Key | Contents |
 | --- | --- |
 | `ehr_current_user` | Signed-in user |
-| `ehr_users` | User accounts |
+| `ehr_users` | User accounts, with organisation and password hash for sign-up accounts |
 | `ehr_patients` | Patients and vitals |
 | `ehr_appointments` | Appointments |
 | `ehr_orders` | Orders |
@@ -368,7 +401,7 @@ Object.keys(localStorage)
   .forEach(key => localStorage.removeItem(key));
 ```
 
-Some screens read the seed data directly, so your edits may not appear on them. These include Clinical Notes, E-Prescribing, Consultants and Audit Logs.
+Some screens read the seed data directly, so your edits may not appear on them. These include Clinical Notes, E-Prescribing, Consultants, Audit Logs, and the doctor and care-team pickers, which use the seed staff list.
 
 ## Project structure
 
@@ -404,7 +437,9 @@ npm run start
 
 This project is **not suitable for real patient data** and makes no HIPAA, GDPR or other compliance claim.
 
-- Sign-in is checked in the browser, against one shared password
+- Sign-in is checked in the browser; demo and admin-created accounts share one password
+- Sign-up passwords are kept as SHA-256 hashes in `localStorage`, which is not secure password storage
+- Password reset asks for no proof of ownership: anyone using the browser can reset a sign-up account
 - Role restrictions are enforced in the browser only
 - Records are stored unencrypted in `localStorage`
 - There is no database, audit trail or backup
@@ -417,6 +452,8 @@ This project is **not suitable for real patient data** and makes no HIPAA, GDPR 
 Suggested next steps toward a real application:
 
 - [ ] Server-side authentication and sessions
+- [ ] Email verification and emailed password reset links
+- [ ] Separate workspaces for each organisation
 - [ ] Enforce role permissions on the server and APIs
 - [ ] Protect and rate-limit the AI endpoint
 - [ ] Database with audit logging
