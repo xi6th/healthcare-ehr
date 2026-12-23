@@ -1,8 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
-import { Activity, Heart, Droplets, Wind, AlertCircle, Maximize2, Minimize2, Clock, UserPlus } from 'lucide-react';
+import { Activity, Heart, Droplets, Wind, AlertCircle, Maximize2, Minimize2, Clock, UserPlus, Sun, Moon } from 'lucide-react';
 import { AreaChart, Area, ResponsiveContainer } from 'recharts';
 import { PatientDetailModal } from '@/components/PatientDetailModal';
+import { useTheme } from '@/components/ui/theme';
+import { revealThemeChange } from '@/components/ui/themeReveal';
 import { useMonitoring } from '@/contexts/MonitoringContext';
 import { Patient } from '@/data/mock';
 // Mock data generator for sparklines
@@ -18,6 +20,7 @@ export function LiveVitals() {
     monitoredPatients
   } = useMonitoring();
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const { theme, toggle } = useTheme();
   const [currentTime, setCurrentTime] = useState(new Date());
   const [selectedPatient, setSelectedPatient] = useState<Patient | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -56,32 +59,34 @@ export function LiveVitals() {
     setSelectedPatient(patient);
     setIsModalOpen(true);
   };
-  const containerClass = isFullscreen ? 'fixed inset-0 z-50 bg-ink text-white p-6 overflow-y-auto' : 'space-y-6';
-  const headingClass = isFullscreen ? 'text-white' : 'text-fg';
-  const textClass = isFullscreen ? 'text-fg-subtle' : 'text-fg-muted';
+  // Fullscreen covers the app's header, so it takes the page colour and carries its own theme switch.
+  const containerClass = isFullscreen ? 'fixed inset-0 z-50 bg-bg text-fg p-6 overflow-y-auto' : 'space-y-6';
   return <>
       <div className={containerClass}>
         <div className="flex justify-between items-center mb-6">
           <div>
-            <h1 className={`text-2xl font-bold flex items-center gap-2 ${headingClass}`}>
+            <h1 className={`text-2xl font-bold flex items-center gap-2 text-fg`}>
               <Activity className="w-6 h-6 text-forest-3" />
               Live Vitals Monitoring
             </h1>
-            <p className={`text-sm ${textClass}`}>
+            <p className={`text-sm text-fg-muted`}>
               Real-time telemetry • {currentTime.toLocaleTimeString()}
             </p>
           </div>
           <div className="flex items-center gap-4">
-            <div className="flex items-center gap-2 px-3 py-1.5 bg-surface-2 dark:bg-ink rounded-full">
+            <div className="flex items-center gap-2 px-3 py-1.5 bg-surface-2 rounded-full">
               <span className="flex h-2.5 w-2.5 relative">
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-forest-3 opacity-75"></span>
                 <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-forest-3"></span>
               </span>
-              <span className={`text-xs font-medium ${isFullscreen ? 'text-fg-subtle' : 'text-fg-muted'}`}>
+              <span className="text-xs font-medium text-fg-muted">
                 Live Feed Active
               </span>
             </div>
-            <button onClick={toggleFullscreen} className={`p-2 rounded-lg transition-colors ${isFullscreen ? 'hover:bg-ink text-white' : 'hover:bg-surface-2 text-fg-muted'}`} title={isFullscreen ? 'Exit Fullscreen' : 'Enter Fullscreen'}>
+            {isFullscreen && <button type="button" onClick={(e) => revealThemeChange(e, toggle)} aria-label="Switch theme" title="Switch theme" className="p-2 rounded-lg transition-colors hover:bg-surface-2 text-fg-muted">
+              {theme === 'dark' ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
+            </button>}
+            <button onClick={toggleFullscreen} className="p-2 rounded-lg transition-colors hover:bg-surface-2 text-fg-muted" title={isFullscreen ? 'Exit Fullscreen' : 'Enter Fullscreen'}>
               {isFullscreen ? <Minimize2 className="w-5 h-5" /> : <Maximize2 className="w-5 h-5" />}
             </button>
           </div>
@@ -106,17 +111,17 @@ export function LiveVitals() {
                   ICU / EMERGENCY ATTENTION
                 </h2>
                 <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
-                  {icuPatients.map(patient => <VitalsCard key={patient.id} patient={patient} isFullscreen={isFullscreen} isCritical={true} onClick={() => handlePatientClick(patient)} />)}
+                  {icuPatients.map(patient => <VitalsCard key={patient.id} patient={patient} isCritical={true} onClick={() => handlePatientClick(patient)} />)}
                 </div>
               </div>}
 
             {/* General Ward Section */}
             {wardPatients.length > 0 && <div>
-                <h2 className={`font-bold text-lg mb-4 ${headingClass}`}>
+                <h2 className={`font-bold text-lg mb-4 text-fg`}>
                   General Ward Monitoring
                 </h2>
                 <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
-                  {wardPatients.map(patient => <VitalsCard key={patient.id} patient={patient} isFullscreen={isFullscreen} isCritical={false} onClick={() => handlePatientClick(patient)} />)}
+                  {wardPatients.map(patient => <VitalsCard key={patient.id} patient={patient} isCritical={false} onClick={() => handlePatientClick(patient)} />)}
                 </div>
               </div>}
           </>}
@@ -127,30 +132,26 @@ export function LiveVitals() {
 }
 function VitalsCard({
   patient,
-  isFullscreen,
   isCritical,
   onClick
 }: {
   patient: Patient;
-  isFullscreen: boolean;
   isCritical: boolean;
   onClick: () => void;
 }) {
-  const cardBg = isCritical ? isFullscreen ? 'bg-rose/20 border-rose' : 'bg-rose-soft border-rose/25' : isFullscreen ? 'bg-ink border-line-2' : 'bg-surface border-line';
-  const headerBg = isCritical ? isFullscreen ? 'bg-rose/40 border-rose' : 'bg-rose-soft/50 border-rose/25' : isFullscreen ? 'bg-ink/50 border-line-2' : 'bg-surface-2/50 border-line';
-  const textColor = isFullscreen ? 'text-white' : 'text-fg';
-  const subTextColor = isFullscreen ? 'text-fg-subtle' : 'text-fg-muted';
+  const cardBg = isCritical ? 'bg-rose-soft border-rose/25' : 'bg-surface border-line';
+  const headerBg = isCritical ? 'bg-rose-soft/50 border-rose/25' : 'bg-surface-2/50 border-line';
   return <motion.div layout onClick={onClick} className={`rounded-xl border shadow-sm overflow-hidden cursor-pointer transition-all hover:shadow-md ${cardBg}`}>
       {/* Header */}
       <div className={`px-6 py-4 border-b flex justify-between items-center ${headerBg}`}>
         <div className="flex items-center gap-3">
           <div className="relative">
-            <img src={patient.photoUrl} alt={patient.name} className={`w-12 h-12 rounded-full object-cover border-2 shadow-sm ${isFullscreen ? 'border-line-2' : 'border-white'}`} />
-            <span className={`absolute bottom-0 right-0 w-3 h-3 rounded-full border-2 border-white ${patient.status === 'Critical' ? 'bg-rose animate-pulse' : patient.status === 'Monitoring' ? 'bg-amber' : 'bg-forest-3'}`}></span>
+            <img src={patient.photoUrl} alt={patient.name} className={`w-12 h-12 rounded-full object-cover border-2 shadow-sm border-surface`} />
+            <span className={`absolute bottom-0 right-0 w-3 h-3 rounded-full border-2 border-surface ${patient.status === 'Critical' ? 'bg-rose animate-pulse' : patient.status === 'Monitoring' ? 'bg-amber' : 'bg-forest-3'}`}></span>
           </div>
           <div>
-            <h3 className={`font-bold ${textColor}`}>{patient.name}</h3>
-            <p className={`text-xs ${subTextColor}`}>
+            <h3 className={`font-bold text-fg`}>{patient.name}</h3>
+            <p className={`text-xs text-fg-muted`}>
               {patient.mrn} • {patient.department}
             </p>
           </div>
@@ -160,7 +161,7 @@ function VitalsCard({
               <AlertCircle className="w-4 h-4" />
               CRITICAL
             </div>}
-          <p className={`text-xs ${subTextColor} flex items-center justify-end gap-1`}>
+          <p className={`text-xs text-fg-muted flex items-center justify-end gap-1`}>
             <Clock className="w-3 h-3" /> Live
           </p>
         </div>
@@ -168,10 +169,10 @@ function VitalsCard({
 
       {/* Vitals Grid */}
       <div className="p-6 grid grid-cols-2 sm:grid-cols-4 gap-4">
-        <VitalMetric label="HR" unit="bpm" value={patient.vitals.hr} icon={Heart} color="text-rose" chartColor="#f43f5e" isFullscreen={isFullscreen} />
-        <VitalMetric label="BP" unit="mmHg" value={patient.vitals.bp} icon={Activity} color="text-forest-3" chartColor="#3b82f6" isFullscreen={isFullscreen} />
-        <VitalMetric label="SpO2" unit="%" value={patient.vitals.spo2} icon={Droplets} color="text-sky" chartColor="#06b6d4" isFullscreen={isFullscreen} alert={patient.vitals.spo2 < 95} />
-        <VitalMetric label="RR" unit="bpm" value={patient.vitals.rr} icon={Wind} color="text-forest-3" chartColor="#10b981" isFullscreen={isFullscreen} />
+        <VitalMetric label="HR" unit="bpm" value={patient.vitals.hr} icon={Heart} color="text-rose" chartColor="#f43f5e" />
+        <VitalMetric label="BP" unit="mmHg" value={patient.vitals.bp} icon={Activity} color="text-forest-3" chartColor="#3b82f6" />
+        <VitalMetric label="SpO2" unit="%" value={patient.vitals.spo2} icon={Droplets} color="text-sky" chartColor="#06b6d4" alert={patient.vitals.spo2 < 95} />
+        <VitalMetric label="RR" unit="bpm" value={patient.vitals.rr} icon={Wind} color="text-forest-3" chartColor="#10b981" />
       </div>
     </motion.div>;
 }
@@ -182,15 +183,13 @@ function VitalMetric({
   icon: Icon,
   color,
   chartColor,
-  isFullscreen,
   alert
 }: any) {
-  const bgClass = isFullscreen ? 'bg-ink/50 border-line-2' : 'bg-white/50 border-line';
-  const valueColor = alert ? 'text-rose' : isFullscreen ? 'text-white' : 'text-fg';
-  return <div className={`${bgClass} rounded-lg p-3 border`}>
+  const valueColor = alert ? 'text-rose' : 'text-fg';
+  return <div className="bg-surface/50 border-line rounded-lg p-3 border">
       <div className="flex items-center gap-2 mb-2">
         <Icon className={`w-4 h-4 ${color}`} />
-        <span className={`text-xs font-medium ${isFullscreen ? 'text-fg-subtle' : 'text-fg-muted'}`}>
+        <span className="text-xs font-medium text-fg-muted">
           {label} ({unit})
         </span>
       </div>
