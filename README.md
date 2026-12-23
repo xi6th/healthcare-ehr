@@ -12,6 +12,7 @@ A front-end prototype of an Electronic Health Records (EHR) system, with role-ba
 
 ## Contents
 
+- [Screenshots](#screenshots)
 - [Features](#features)
 - [Quick start](#quick-start)
 - [Demo accounts](#demo-accounts)
@@ -27,11 +28,97 @@ A front-end prototype of an Electronic Health Records (EHR) system, with role-ba
 - [Roadmap](#roadmap)
 - [Credits](#credits)
 
+## Screenshots
+
+All names and records shown are demo data.
+
+### Sign in
+
+![Sign-in page with demo accounts](docs/screenshots/login.png)
+
+### Clinical work
+
+<table>
+  <tr>
+    <th width="50%">Patient records</th>
+    <th width="50%">Live vitals</th>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/patients.png" alt="Patient records"></td>
+    <td><img src="docs/screenshots/live-vitals.png" alt="Live vitals"></td>
+  </tr>
+  <tr>
+    <th width="50%">Appointments</th>
+    <th width="50%">Lab results</th>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/appointments.png" alt="Appointments"></td>
+    <td><img src="docs/screenshots/lab-results.png" alt="Lab results"></td>
+  </tr>
+</table>
+
+### Patient record and transplant history
+
+<table>
+  <tr>
+    <th width="50%">Patient record with blood details</th>
+    <th width="50%">Transplant history</th>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/patient-record.png" alt="Patient record with blood details"></td>
+    <td><img src="docs/screenshots/transplant-history.png" alt="Transplant history"></td>
+  </tr>
+</table>
+
+### Blood donor register
+
+Pick a patient to see compatible donors. This is a screening aid and does not replace a laboratory crossmatch.
+
+![Blood donor register with matching donors for a demo patient](docs/screenshots/blood-donors.png)
+
+### AI-assisted clinical note
+
+This draft comes from the local template, with no API key set.
+
+![Clinical note drafted for a demo patient](docs/screenshots/clinical-notes.png)
+
+### Dark theme
+
+![Patient records in the dark theme](docs/screenshots/dark-mode.png)
+
+### Role dashboards
+
+<table>
+  <tr>
+    <th width="50%">Admin</th>
+    <th width="50%">Doctor</th>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/dashboard-admin.png" alt="Admin"></td>
+    <td><img src="docs/screenshots/dashboard-doctor.png" alt="Doctor"></td>
+  </tr>
+  <tr>
+    <th width="50%">Nurse</th>
+    <th width="50%">Receptionist</th>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/dashboard-nurse.png" alt="Nurse"></td>
+    <td><img src="docs/screenshots/dashboard-reception.png" alt="Receptionist"></td>
+  </tr>
+</table>
+
+<details>
+<summary>Patient dashboard</summary>
+
+![Patient dashboard](docs/screenshots/dashboard-patient.png)
+
+</details>
+
 ## Features
 
 ### Role-based dashboards
 
-The home page changes with the signed-in role: **Admin**, **Doctor**, **Nurse**, **Receptionist** or **Patient**.
+The home page changes with the signed-in role: **Admin**, **Doctor**, **Nurse**, **Receptionist** or **Patient**. The dashboard figures and lists are fixed sample content.
 
 ### Records you can create, edit and delete
 

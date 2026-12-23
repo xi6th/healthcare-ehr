@@ -1,3 +1,4 @@
+import type { BloodDonor } from '@/lib/bloodMatch';
 import { Activity, Users, Calendar, AlertCircle, FileText, MessageSquare, Settings, Shield, Stethoscope, Microscope, Clipboard, BarChart2, Pill, Video, DollarSign, CheckSquare } from 'lucide-react';
 
 // --- Interfaces ---
@@ -10,6 +11,9 @@ export interface User {
   avatar: string;
 }
 export interface Staff {
+  shifts?: ShiftEntry[];
+  assignments?: AssignmentEntry[];
+  reviews?: PerformanceReview[];
   id: string;
   name: string;
   role: string;
@@ -23,6 +27,8 @@ export interface Staff {
   joinedDate: string;
 }
 export interface Role {
+  assignments?: RoleAssignment[];
+  accessReviews?: AccessReview[];
   id: string;
   name: string;
   description: string;
@@ -52,6 +58,10 @@ export interface Vitals {
   painLevel?: number;
 }
 export interface LabResult {
+  specimen?: string;
+  collectedAt?: string;
+  flag?: string;
+  corrections?: LabCorrection[];
   id: string;
   patientId: string;
   testName: string;
@@ -65,6 +75,8 @@ export interface LabResult {
   orderedBy: string;
 }
 export interface Medication {
+  route?: string;
+  indication?: string;
   id: string;
   name: string;
   dosage: string;
@@ -74,13 +86,54 @@ export interface Medication {
   prescribedBy: string;
   status: 'Active' | 'Discontinued' | 'Completed';
 }
+export interface HistoryEntry {
+  id: string;
+  category: string;
+  condition: string;
+  clinicalStatus: string;
+  onset?: string;
+  relation?: string;
+  notes?: string;
+}
+export interface ShiftEntry { id: string; date: string; start: string; end: string; shiftType: string; unit: string; notes?: string; }
+export interface AssignmentEntry { id: string; patientId: string; role: string; acuity: string; start: string; end?: string; illnessSeverity: string; summary: string; actions?: string; contingency?: string; }
+export interface PerformanceReview { id: string; periodStart: string; periodEnd: string; reviewer: string; patientCare: string; knowledge: string; practiceImprovement: string; communication: string; professionalism: string; systemsPractice: string; outcome: string; comments?: string; }
+export interface RoleAssignment { id: string; staffId: string; effective: string; expires?: string; reason: string; }
+export interface AccessReview { id: string; date: string; reviewer: string; decision: string; nextReview?: string; notes?: string; }
+export interface PlanMedication { id: string; name: string; dose: string; route: string; frequency: string; indication: string; action: string; notes?: string; }
+export interface PlanApproval { id: string; reviewer: string; role: string; decision: string; date: string; comments?: string; }
+export interface VisitEvent { id: string; status: string; date: string; reason?: string; notes?: string; }
+export interface LabCorrection { id: string; date: string; correctedBy: string; previousValue: string; correctedValue: string; reason: string; notifiedTo: string; }
+export interface OrderResult { resultedAt: string; performedBy: string; interpretation: string; findings: string; impression: string; communicatedTo?: string; communicationMode?: string; communicatedAt?: string; }
+export interface DialysisSession {
+  id: string; date: string; modality: string; access: string; centre?: string; minutes?: string;
+  preWeight?: string; postWeight?: string; dryWeight?: string; preBp?: string; postBp?: string;
+  ufVolume?: string; ktv?: string; complications?: string; notes?: string;
+}
+export interface TransplantRecord {
+  id: string; date: string; organ: string; centre: string; donorType: string; donorId: string;
+  donorName?: string; relationship?: string; donorAge?: string; donorSex?: string; donorBloodType: string;
+  hlaMismatch?: string; crossmatch?: string; donorCmv?: string; recipientCmv?: string;
+  graftStatus: string; graftEndDate?: string; immunosuppression?: string; notes?: string;
+}
 export interface Allergy {
+  type?: string;
+  category?: string;
+  criticality?: string;
+  verification?: string;
+  clinicalStatus?: string;
+  onset?: string;
+  notes?: string;
   id: string;
   allergen: string;
   severity: 'Mild' | 'Moderate' | 'Severe';
   reaction: string;
 }
 export interface ConsultantNote {
+  reason?: string;
+  impression?: string;
+  followUp?: string;
+  communicatedTo?: string;
   id: string;
   consultantName: string;
   specialty: string;
@@ -90,6 +143,8 @@ export interface ConsultantNote {
   type: 'Progress Note' | 'Consult' | 'Discharge Summary';
 }
 export interface TreatmentPlan {
+  medications?: PlanMedication[];
+  approvals?: PlanApproval[];
   id: string;
   patientId: string;
   diagnosis: string;
@@ -121,6 +176,11 @@ export interface CareTeamMember {
   assignedDate: string;
 }
 export interface Patient {
+  rarePhenotype?: string;
+  antigenNegative?: string[];
+  dialysis?: DialysisSession[];
+  transplants?: TransplantRecord[];
+  history?: HistoryEntry[];
   id: string;
   name: string;
   mrn: string;
@@ -152,6 +212,7 @@ export interface Patient {
   roomNumber?: string;
 }
 export interface Appointment {
+  events?: VisitEvent[];
   id: string;
   patientId: string;
   patientName: string;
@@ -185,6 +246,7 @@ export interface AuditLog {
   details: string;
 }
 export interface Order {
+  result?: OrderResult;
   id: string;
   type: 'Lab' | 'Imaging' | 'Medication' | 'Procedure' | 'Consult';
   name: string;
@@ -870,3 +932,12 @@ export const treatmentPlans: TreatmentPlan[] = patients.flatMap(p => p.treatment
   ...tp,
   patientId: p.id
 })));
+
+// Demo donors; all fictional.
+export const bloodDonors: BloodDonor[] = [
+  { id: 'bd1', name: 'Demo Donor Ada', bloodType: 'O-', sex: 'Female', dob: '1990-04-02', phone: '555-0141', city: 'Boston', status: 'Available', consentToContact: 'Yes', lastDonation: '2026-07-01', antigenNegative: ['K', 'E', 'Fya'] },
+  { id: 'bd2', name: 'Demo Donor Ben', bloodType: 'A+', sex: 'Male', dob: '1985-09-19', phone: '555-0142', city: 'Cambridge', status: 'Available', consentToContact: 'Yes', lastDonation: '2026-09-15', antigenNegative: ['K'] },
+  { id: 'bd3', name: 'Demo Donor Chi', bloodType: 'B+', sex: 'Female', dob: '1996-01-23', phone: '555-0143', city: 'Somerville', status: 'Deferred', consentToContact: 'Yes', deferralUntil: '2027-03-01', antigenNegative: [] },
+  { id: 'bd4', name: 'Demo Donor Dee', bloodType: 'O+', sex: 'Male', dob: '1978-11-08', phone: '555-0144', city: 'Boston', status: 'Available', consentToContact: 'Yes', rarePhenotype: 'Bombay (Oh)', antigenNegative: [] },
+  { id: 'bd5', name: 'Demo Donor Eli', bloodType: 'AB-', sex: 'Male', dob: '2000-06-30', phone: '555-0145', city: 'Quincy', status: 'Available', consentToContact: 'Yes', antigenNegative: ['K', 'Jka'] },
+];

@@ -11,25 +11,25 @@ export function PatientCard({
   const getStatusColor = (status: string) => {
     switch (status) {
       case 'Stable':
-        return 'bg-green-100 text-green-700';
+        return 'bg-mint text-forest-3';
       case 'Critical':
-        return 'bg-red-100 text-red-700';
+        return 'bg-rose-soft text-rose';
       case 'Monitoring':
-        return 'bg-amber-100 text-amber-700';
+        return 'bg-amber-soft text-amber';
       default:
-        return 'bg-slate-100 text-slate-700';
+        return 'bg-surface-2 text-fg';
     }
   };
   return <motion.div whileHover={{
     y: -2,
     boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)'
-  }} className="bg-white p-6 rounded-xl border border-slate-100 shadow-sm cursor-pointer group">
+  }} className="bg-surface p-6 rounded-xl border border-line shadow-sm cursor-pointer group">
       <div className="flex justify-between items-start mb-4">
         <div>
-          <h3 className="font-semibold text-slate-900 group-hover:text-slate-700 transition-colors">
+          <h3 className="font-semibold text-fg group-hover:text-fg transition-colors">
             {patient.name}
           </h3>
-          <p className="text-xs text-slate-500">{patient.mrn}</p>
+          <p className="text-xs text-fg-muted">{patient.mrn}</p>
         </div>
         <span className={`px-2 py-1 rounded-full text-xs font-medium ${getStatusColor(patient.status)}`}>
           {patient.status}
@@ -38,60 +38,60 @@ export function PatientCard({
 
       <div className="grid grid-cols-2 gap-4 mb-4">
         <div className="flex items-center gap-2">
-          <Heart className="w-4 h-4 text-rose-500" />
+          <Heart className="w-4 h-4 text-rose" />
           <div>
-            <p className="text-[10px] text-slate-400 uppercase tracking-wider">
+            <p className="text-[10px] text-fg-subtle uppercase tracking-wider">
               Heart Rate
             </p>
-            <p className="text-sm font-semibold text-slate-700">
+            <p className="text-sm font-semibold text-fg">
               {patient.vitals.hr}{' '}
-              <span className="text-xs font-normal text-slate-400">bpm</span>
+              <span className="text-xs font-normal text-fg-subtle">bpm</span>
             </p>
           </div>
         </div>
         <div className="flex items-center gap-2">
-          <Activity className="w-4 h-4 text-blue-500" />
+          <Activity className="w-4 h-4 text-forest-3" />
           <div>
-            <p className="text-[10px] text-slate-400 uppercase tracking-wider">
+            <p className="text-[10px] text-fg-subtle uppercase tracking-wider">
               BP
             </p>
-            <p className="text-sm font-semibold text-slate-700">
+            <p className="text-sm font-semibold text-fg">
               {patient.vitals.bp}
             </p>
           </div>
         </div>
         <div className="flex items-center gap-2">
-          <Thermometer className="w-4 h-4 text-amber-500" />
+          <Thermometer className="w-4 h-4 text-amber" />
           <div>
-            <p className="text-[10px] text-slate-400 uppercase tracking-wider">
+            <p className="text-[10px] text-fg-subtle uppercase tracking-wider">
               Temp
             </p>
-            <p className="text-sm font-semibold text-slate-700">
+            <p className="text-sm font-semibold text-fg">
               {patient.vitals.temp}°F
             </p>
           </div>
         </div>
         <div className="flex items-center gap-2">
-          <Droplets className="w-4 h-4 text-cyan-500" />
+          <Droplets className="w-4 h-4 text-sky" />
           <div>
-            <p className="text-[10px] text-slate-400 uppercase tracking-wider">
+            <p className="text-[10px] text-fg-subtle uppercase tracking-wider">
               SpO2
             </p>
-            <p className="text-sm font-semibold text-slate-700">
+            <p className="text-sm font-semibold text-fg">
               {patient.vitals.spo2}%
             </p>
           </div>
         </div>
       </div>
 
-      <div className="pt-4 border-t border-slate-50 flex justify-between items-center">
-        <p className="text-xs text-slate-500">
+      <div className="pt-4 border-t border-line flex justify-between items-center">
+        <p className="text-xs text-fg-muted">
           Condition:{' '}
-          <span className="font-medium text-slate-700">
+          <span className="font-medium text-fg">
             {patient.condition}
           </span>
         </p>
-        <p className="text-xs text-slate-400">
+        <p className="text-xs text-fg-subtle">
           {patient.gender}, {patient.age}y
         </p>
       </div>

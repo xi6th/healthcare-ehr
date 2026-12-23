@@ -1,15 +1,16 @@
 import React from 'react';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Area, AreaChart } from 'recharts';
-import { chartData } from '@/data/mock';
+import { chartData } from '@/data/mock';import { Select } from '@/components/ui/Field';
+
 export function VitalsChart() {
-  return <div className="bg-white p-6 rounded-xl border border-slate-100 shadow-sm h-full">
+  return <div className="bg-surface p-6 rounded-xl border border-line shadow-sm h-full">
       <div className="flex justify-between items-center mb-6">
-        <h3 className="text-lg font-semibold text-slate-800">Vitals Trends</h3>
-        <select className="text-sm border-slate-200 rounded-md text-slate-500 focus:ring-slate-500 focus:border-slate-500">
+        <h3 className="text-lg font-semibold text-fg">Vitals Trends</h3>
+        <div className="w-44"><Select aria-label="Filter">
           <option>Last 6 Hours</option>
           <option>Last 24 Hours</option>
           <option>Last Week</option>
-        </select>
+        </Select></div>
       </div>
       <div className="h-[250px] w-full">
         <ResponsiveContainer width="100%" height="100%">
@@ -25,7 +26,7 @@ export function VitalsChart() {
                 <stop offset="95%" stopColor="#64748b" stopOpacity={0} />
               </linearGradient>
             </defs>
-            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
+            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgb(var(--c-line))" />
             <XAxis dataKey="time" axisLine={false} tickLine={false} tick={{
             fill: '#94a3b8',
             fontSize: 12

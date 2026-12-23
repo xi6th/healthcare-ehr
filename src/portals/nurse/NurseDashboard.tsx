@@ -4,6 +4,19 @@ import { useState } from 'react'
 import { useAuth } from '@/contexts/AuthContext'
 import { Users, Activity, Calendar, Heart, Syringe, Pill, Clock, CheckCircle } from 'lucide-react'
 import { useRouter } from 'next/navigation'
+import { PageHeader } from '@/components/ui/parts'
+import { Select } from '@/components/ui/Field'
+
+const TONES: Record<string, string> = {
+  blue: 'bg-mint text-forest-3',
+  green: 'bg-mint text-forest-3',
+  amber: 'bg-amber-soft text-amber',
+  orange: 'bg-amber-soft text-amber',
+  yellow: 'bg-amber-soft text-amber',
+  red: 'bg-rose-soft text-rose',
+  purple: 'bg-sky-soft text-sky',
+  emerald: 'bg-mint text-forest-3',
+}
 
 export function NurseDashboard() {
   const { user } = useAuth()
@@ -40,39 +53,34 @@ export function NurseDashboard() {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">Nurse Portal</h1>
-          <p className="text-slate-500">Welcome back, {user?.name}</p>
-        </div>
-        <div className="flex items-center gap-3">
-          <select
-            value={selectedUnit}
-            onChange={(e) => setSelectedUnit(e.target.value)}
-            className="px-4 py-2 border border-slate-200 rounded-lg text-sm"
-          >
-            <option value="all">All Units</option>
-            <option value="icu">ICU</option>
-            <option value="emergency">Emergency</option>
-            <option value="general">General Ward</option>
-          </select>
-        </div>
-      </div>
+      <PageHeader
+        title="Nurse Portal"
+        description={`Welcome back, ${user?.name}`}
+        actions={
+          <div className="w-44">
+            <Select aria-label="Period or unit" value={selectedUnit} onChange={(e) => setSelectedUnit(e.target.value)}>
+              <option value="all">All Units</option>
+              <option value="icu">ICU</option>
+              <option value="emergency">Emergency</option>
+              <option value="general">General Ward</option>
+            </Select>
+          </div>
+        }
+      />
 
       {/* Stats Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         {stats.map((stat, idx) => {
           const Icon = stat.icon
           return (
-            <div key={idx} className="bg-white rounded-xl border border-slate-200 p-6">
+            <div key={idx} className="bg-surface rounded-xl border border-line p-6">
               <div className="flex items-center gap-4">
-                <div className={`w-12 h-12 rounded-lg bg-${stat.color}-50 flex items-center justify-center`}>
-                  <Icon className={`w-6 h-6 text-${stat.color}-600`} />
+                <div className={`w-12 h-12 rounded-lg ${TONES[stat.color]} flex items-center justify-center`}>
+                  <Icon className="w-6 h-6" />
                 </div>
                 <div>
-                  <h3 className="text-2xl font-bold text-slate-900">{stat.value}</h3>
-                  <p className="text-slate-500 text-sm">{stat.label}</p>
+                  <h3 className="text-2xl font-bold text-fg">{stat.value}</h3>
+                  <p className="text-fg-muted text-sm">{stat.label}</p>
                 </div>
               </div>
             </div>
@@ -82,36 +90,36 @@ export function NurseDashboard() {
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Vitals Round */}
-        <div className="bg-white rounded-xl border border-slate-200 p-6">
+        <div className="bg-surface rounded-xl border border-line p-6">
           <div className="flex items-center justify-between mb-6">
-            <h2 className="text-lg font-semibold text-slate-900">Vitals Round</h2>
-            <span className="text-sm text-slate-500">{vitalsRound.filter(v => v.status === 'pending').length} pending</span>
+            <h2 className="text-lg font-semibold text-fg">Vitals Round</h2>
+            <span className="text-sm text-fg-muted">{vitalsRound.filter(v => v.status === 'pending').length} pending</span>
           </div>
           <div className="space-y-3">
             {vitalsRound.map((vital) => (
               <div key={vital.id} className={`flex items-center gap-4 p-3 border rounded-lg ${
-                vital.priority === 'urgent' ? 'border-red-200 bg-red-50' :
-                vital.priority === 'high' ? 'border-amber-200 bg-amber-50' :
-                'border-slate-200'
+                vital.priority === 'urgent' ? 'border-rose/25 bg-rose-soft' :
+                vital.priority === 'high' ? 'border-amber/25 bg-amber-soft' :
+                'border-line'
               }`}>
-                <div className="w-12 h-12 rounded-lg bg-white flex items-center justify-center font-bold text-slate-900">
+                <div className="w-12 h-12 rounded-lg bg-surface flex items-center justify-center font-bold text-fg">
                   {vital.room}
                 </div>
                 <div className="flex-1">
-                  <p className="font-medium text-slate-900">{vital.patient}</p>
-                  <p className="text-xs text-slate-500">Last: {vital.lastVitals}</p>
+                  <p className="font-medium text-fg">{vital.patient}</p>
+                  <p className="text-xs text-fg-muted">Last: {vital.lastVitals}</p>
                 </div>
                 <span className={`text-xs font-medium px-2 py-1 rounded-full ${
-                  vital.priority === 'urgent' ? 'bg-red-100 text-red-700' :
-                  vital.priority === 'high' ? 'bg-amber-100 text-amber-700' :
-                  'bg-slate-100 text-slate-700'
+                  vital.priority === 'urgent' ? 'bg-rose-soft text-rose' :
+                  vital.priority === 'high' ? 'bg-amber-soft text-amber' :
+                  'bg-surface-2 text-fg'
                 }`}>
                   {vital.priority}
                 </span>
                 {vital.status === 'completed' ? (
-                  <CheckCircle className="w-5 h-5 text-green-600" />
+                  <CheckCircle className="w-5 h-5 text-forest-3" />
                 ) : (
-                  <button className="text-blue-600 hover:text-blue-700 text-sm font-medium">
+                  <button className="text-forest-3 hover:text-forest-3 text-sm font-medium">
                     Check
                   </button>
                 )}
@@ -121,29 +129,29 @@ export function NurseDashboard() {
         </div>
 
         {/* Medications */}
-        <div className="bg-white rounded-xl border border-slate-200 p-6">
+        <div className="bg-surface rounded-xl border border-line p-6">
           <div className="flex items-center justify-between mb-6">
-            <h2 className="text-lg font-semibold text-slate-900">Medication Schedule</h2>
-            <span className="text-sm text-slate-500">{medications.filter(m => m.status === 'due' || m.status === 'pending').length} due</span>
+            <h2 className="text-lg font-semibold text-fg">Medication Schedule</h2>
+            <span className="text-sm text-fg-muted">{medications.filter(m => m.status === 'due' || m.status === 'pending').length} due</span>
           </div>
           <div className="space-y-3">
             {medications.map((med) => (
               <div key={med.id} className={`flex items-center gap-4 p-3 border rounded-lg ${
-                med.status === 'given' ? 'border-green-200 bg-green-50' : 'border-slate-200'
+                med.status === 'given' ? 'border-forest-3/25 bg-mint' : 'border-line'
               }`}>
-                <div className="w-12 h-12 rounded-lg bg-purple-50 flex items-center justify-center">
-                  <Pill className="w-6 h-6 text-purple-600" />
+                <div className="w-12 h-12 rounded-lg bg-sky-soft flex items-center justify-center">
+                  <Pill className="w-6 h-6 text-sky" />
                 </div>
                 <div className="flex-1">
-                  <p className="font-medium text-slate-900">{med.patient}</p>
-                  <p className="text-sm text-slate-500">{med.medication}</p>
+                  <p className="font-medium text-fg">{med.patient}</p>
+                  <p className="text-sm text-fg-muted">{med.medication}</p>
                 </div>
                 <div className="text-right">
-                  <p className="text-sm font-medium text-slate-900">{med.time}</p>
+                  <p className="text-sm font-medium text-fg">{med.time}</p>
                   <span className={`text-xs font-medium px-2 py-1 rounded-full ${
-                    med.status === 'given' ? 'bg-green-100 text-green-700' :
-                    med.status === 'due' ? 'bg-amber-100 text-amber-700' :
-                    'bg-slate-100 text-slate-700'
+                    med.status === 'given' ? 'bg-mint text-forest-3' :
+                    med.status === 'due' ? 'bg-amber-soft text-amber' :
+                    'bg-surface-2 text-fg'
                   }`}>
                     {med.status}
                   </span>
@@ -155,38 +163,38 @@ export function NurseDashboard() {
       </div>
 
       {/* Tasks */}
-      <div className="bg-white rounded-xl border border-slate-200 p-6">
-        <h2 className="text-lg font-semibold text-slate-900 mb-6">Nursing Tasks</h2>
+      <div className="bg-surface rounded-xl border border-line p-6">
+        <h2 className="text-lg font-semibold text-fg mb-6">Nursing Tasks</h2>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
           {tasks.map((task) => (
             <div key={task.id} className={`p-4 rounded-lg border ${
-              task.priority === 'high' ? 'border-red-200 bg-red-50' :
-              task.priority === 'medium' ? 'border-amber-200 bg-amber-50' :
-              'border-slate-200'
+              task.priority === 'high' ? 'border-rose/25 bg-rose-soft' :
+              task.priority === 'medium' ? 'border-amber/25 bg-amber-soft' :
+              'border-line'
             }`}>
               <div className="flex items-start gap-2 mb-2">
                 <Clock className={`w-4 h-4 mt-0.5 ${
-                  task.priority === 'high' ? 'text-red-600' :
-                  task.priority === 'medium' ? 'text-amber-600' :
-                  'text-slate-600'
+                  task.priority === 'high' ? 'text-rose' :
+                  task.priority === 'medium' ? 'text-amber' :
+                  'text-fg-muted'
                 }`} />
                 <span className={`text-xs font-medium ${
-                  task.priority === 'high' ? 'text-red-700' :
-                  task.priority === 'medium' ? 'text-amber-700' :
-                  'text-slate-700'
+                  task.priority === 'high' ? 'text-rose' :
+                  task.priority === 'medium' ? 'text-amber' :
+                  'text-fg'
                 }`}>
                   {task.priority}
                 </span>
               </div>
-              <p className="text-sm font-medium text-slate-900 mb-1">{task.task}</p>
-              <p className="text-xs text-slate-500">{task.time}</p>
+              <p className="text-sm font-medium text-fg mb-1">{task.task}</p>
+              <p className="text-xs text-fg-muted">{task.time}</p>
             </div>
           ))}
         </div>
       </div>
 
       {/* Quick Actions */}
-      <div className="bg-gradient-to-r from-blue-600 to-blue-700 rounded-xl p-6 text-white">
+      <div className="bg-forest rounded-xl p-6 text-white">
         <h2 className="text-lg font-semibold mb-4">Quick Actions</h2>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           <button onClick={() => router.push('/vitals')} className="bg-white/10 hover:bg-white/20 rounded-lg p-4 text-left transition-all">

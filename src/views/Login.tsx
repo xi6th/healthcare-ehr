@@ -3,7 +3,9 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useAuth } from '@/contexts/AuthContext'
-import { Heart, Mail, Lock, AlertCircle } from 'lucide-react'
+import { Mail, Lock, AlertCircle } from 'lucide-react'
+import { Button } from '@/components/ui/Button'
+import { Logo } from '@/components/ui/Logo'
 
 export function Login() {
   const [email, setEmail] = useState('')
@@ -42,34 +44,32 @@ export function Login() {
   ]
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-blue-50 flex items-center justify-center p-4">
+    <div className="min-h-screen bg-bg text-fg flex items-center justify-center p-4">
       <div className="w-full max-w-6xl grid grid-cols-1 lg:grid-cols-2 gap-8 items-center">
         {/* Left Side - Branding */}
         <div className="space-y-6">
           <div className="flex items-center gap-3">
-            <div className="w-12 h-12 bg-blue-600 rounded-xl flex items-center justify-center shadow-lg">
-              <Heart className="w-7 h-7 text-white fill-white" />
-            </div>
+            <Logo size={48} />
             <div>
-              <h1 className="text-3xl font-bold text-slate-900">
-                MediPulse<span className="text-blue-600">.ai</span>
+              <h1 className="text-[28px] font-semibold tracking-[-0.025em] text-fg">
+                MediPulse<span className="text-forest-3">.ai</span>
               </h1>
-              <p className="text-slate-500">Electronic Health Records</p>
+              <p className="text-fg-muted">Electronic Health Records</p>
             </div>
           </div>
 
           <div className="space-y-4">
-            <h2 className="text-2xl font-semibold text-slate-900">
+            <h2 className="text-2xl font-semibold text-fg">
               Healthcare Management Made Simple
             </h2>
-            <p className="text-slate-600 text-lg">
+            <p className="text-fg-muted text-lg">
               Access patient records, manage appointments, prescribe medications, and collaborate with your healthcare team—all in one secure platform.
             </p>
           </div>
 
           {/* Demo Accounts */}
-          <div className="bg-white rounded-xl p-6 shadow-sm border border-slate-200">
-            <h3 className="font-semibold text-slate-900 mb-4">Demo Accounts</h3>
+          <div className="bg-surface rounded-2xl p-6 border border-line">
+            <h3 className="font-semibold text-fg mb-4">Demo Accounts</h3>
             <div className="space-y-3">
               {demoAccounts.map((account, idx) => (
                 <button
@@ -78,67 +78,67 @@ export function Login() {
                     setEmail(account.email)
                     setPassword('password123')
                   }}
-                  className="w-full flex items-center justify-between p-3 rounded-lg border border-slate-200 hover:border-blue-300 hover:bg-blue-50 transition-all text-left group"
+                  className="w-full flex items-center justify-between p-3 rounded-lg border border-line hover:border-forest/25 hover:bg-mint transition-all text-left group"
                 >
                   <div>
-                    <p className="font-medium text-slate-900">{account.role}</p>
-                    <p className="text-xs text-slate-500">{account.desc}</p>
-                    <p className="text-xs text-blue-600 mt-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                    <p className="font-medium text-fg">{account.role}</p>
+                    <p className="text-xs text-fg-muted">{account.desc}</p>
+                    <p className="text-xs text-forest-3 mt-1 opacity-0 group-hover:opacity-100 transition-opacity">
                       {account.email}
                     </p>
                   </div>
-                  <div className="w-2 h-2 rounded-full bg-slate-300 group-hover:bg-blue-500 transition-colors" />
+                  <div className="w-2 h-2 rounded-full bg-line-2 group-hover:bg-forest-2 transition-colors" />
                 </button>
               ))}
             </div>
-            <p className="text-xs text-slate-400 mt-4">Password for all accounts: password123</p>
+            <p className="text-xs text-fg-subtle mt-4">Password for all accounts: password123</p>
           </div>
         </div>
 
         {/* Right Side - Login Form */}
-        <div className="bg-white rounded-2xl shadow-xl border border-slate-200 p-8">
+        <div className="bg-surface rounded-2xl border border-line p-8">
           <div className="mb-8">
-            <h2 className="text-2xl font-bold text-slate-900 mb-2">Welcome Back</h2>
-            <p className="text-slate-500">Sign in to access your dashboard</p>
+            <h2 className="text-2xl font-bold text-fg mb-2">Welcome Back</h2>
+            <p className="text-fg-muted">Sign in to access your dashboard</p>
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-6">
             {error && (
-              <div className="flex items-center gap-3 p-4 bg-red-50 border border-red-200 rounded-lg text-red-700">
+              <div className="flex items-center gap-3 p-4 bg-rose-soft border border-rose/25 rounded-lg text-rose">
                 <AlertCircle className="w-5 h-5 flex-shrink-0" />
                 <p className="text-sm">{error}</p>
               </div>
             )}
 
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-2">
+              <label className="block text-sm font-medium text-fg mb-2">
                 Email Address
               </label>
               <div className="relative">
-                <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
+                <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-fg-subtle" />
                 <input
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="you@medipulse.ai"
-                  className="w-full pl-11 pr-4 py-3 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all"
+                  className="w-full pl-11 pr-4 py-3 h-11 rounded-xl border border-line-2 bg-surface text-[14px] outline-none transition-[border-color,box-shadow] focus:border-forest-3 focus:ring-4 focus:ring-forest-3/10"
                   required
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-2">
+              <label className="block text-sm font-medium text-fg mb-2">
                 Password
               </label>
               <div className="relative">
-                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
+                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-fg-subtle" />
                 <input
                   type="password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"
-                  className="w-full pl-11 pr-4 py-3 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all"
+                  className="w-full pl-11 pr-4 py-3 h-11 rounded-xl border border-line-2 bg-surface text-[14px] outline-none transition-[border-color,box-shadow] focus:border-forest-3 focus:ring-4 focus:ring-forest-3/10"
                   required
                 />
               </div>
@@ -146,37 +146,23 @@ export function Login() {
 
             <div className="flex items-center justify-between">
               <label className="flex items-center gap-2 cursor-pointer">
-                <input type="checkbox" className="w-4 h-4 text-blue-600 rounded border-slate-300 focus:ring-blue-500" />
-                <span className="text-sm text-slate-600">Remember me</span>
+                <input type="checkbox" className="w-4 h-4 text-forest-3 rounded border-line-2 focus:ring-forest" />
+                <span className="text-sm text-fg-muted">Remember me</span>
               </label>
-              <a href="#" className="text-sm text-blue-600 hover:text-blue-700 font-medium">
+              <a href="#" className="text-sm text-forest-3 hover:text-forest-3 font-medium">
                 Forgot password?
               </a>
             </div>
 
-            <button
-              type="submit"
-              disabled={isLoading}
-              className="w-full py-3 px-4 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
-            >
-              {isLoading ? (
-                <>
-                  <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                  Signing in...
-                </>
-              ) : (
-                <>
-                  Sign In
-                  <Heart className="w-4 h-4 fill-white" />
-                </>
-              )}
-            </button>
+            <Button type="submit" size="lg" disabled={isLoading} className="w-full">
+              {isLoading ? 'Signing in…' : 'Sign in'}
+            </Button>
           </form>
 
-          <div className="mt-6 pt-6 border-t border-slate-200">
-            <p className="text-center text-sm text-slate-500">
+          <div className="mt-6 pt-6 border-t border-line">
+            <p className="text-center text-sm text-fg-muted">
               Don&apos;t have an account?{' '}
-              <a href="#" className="text-blue-600 hover:text-blue-700 font-medium">
+              <a href="#" className="text-forest-3 hover:text-forest-3 font-medium">
                 Contact your administrator
               </a>
             </p>

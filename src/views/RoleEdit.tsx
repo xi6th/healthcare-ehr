@@ -1,8 +1,7 @@
 import React, { useState } from 'react';
-import { useParams, useRouter } from 'next/navigation';
-import { Shield, Lock, Users, Activity, Save, X, ChevronLeft } from 'lucide-react';
+import { useParams } from 'next/navigation';
 import { useMonitoring } from '@/contexts/MonitoringContext';
-import { Role, Permission } from '@/data/mock';
+import { Role, Permission, type RoleAssignment, type AccessReview } from '@/data/mock';
 import { PermissionMatrix } from '@/components/PermissionMatrix';
 
 const DEFAULT_ROLE: Role = {
@@ -23,12 +22,16 @@ const DEFAULT_PERMISSIONS: Permission[] = [
   { module: 'Staff', actions: { view: false, create: false, edit: false, delete: false, approve: false } },
   { module: 'Messages', actions: { view: false, create: false, edit: false, delete: false, approve: false } }
 ];
+import { EditPage } from '@/components/ui/EditPage';
+import { FormSection } from '@/components/ui/FormSection';
+import { Field, Input, Textarea } from '@/components/ui/Field';
+import { Button } from '@/components/ui/Button';
+import { EntryList } from '@/components/ui/EntryList';
 
 export function RoleEdit() {
   const params = useParams();
   const id = params.id as string;
-  const router = useRouter();
-  const { roles, addRole, updateRole } = useMonitoring();
+  const { roles, addRole, updateRole, staffMembers } = useMonitoring();
 
   // On /<entity>/new there is no [id] segment, so params.id is undefined.
   const isCreateMode = !id || id === 'new';
@@ -38,13 +41,15 @@ export function RoleEdit() {
     isCreateMode ? DEFAULT_ROLE : (existingRole || roles[0])
   );
 
+  const [initial] = useState(formData);
+  const dirty = JSON.stringify(formData) !== JSON.stringify(initial);
   const [activeTab, setActiveTab] = useState('permissions');
 
   const tabs = [
-    { id: 'details', label: 'Role Details', icon: Shield },
-    { id: 'permissions', label: 'Permissions', icon: Lock },
-    { id: 'users', label: 'Assigned Users', icon: Users },
-    { id: 'audit', label: 'Audit Log', icon: Activity }
+    { id: 'details', label: 'Role Details' },
+    { id: 'permissions', label: 'Permissions' },
+    { id: 'users', label: 'Assigned Users' },
+    { id: 'audit', label: 'Access Reviews' },
   ];
 
   const handleSave = () => {
@@ -58,7 +63,6 @@ export function RoleEdit() {
     } else {
       updateRole(formData);
     }
-    router.push('/roles');
   };
 
   const updateField = (field: keyof Role, value: any) => {
@@ -70,145 +74,89 @@ export function RoleEdit() {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <div className="flex items-center gap-4">
-          <button
-            onClick={() => router.push('/roles')}
-            className="p-2 hover:bg-slate-100 rounded-full transition-colors"
-          >
-            <ChevronLeft className="w-6 h-6 text-slate-500" />
-          </button>
-          <div>
-            <h1 className="text-2xl font-bold text-slate-900">
-              {isCreateMode ? 'New Role' : `Edit Role: ${formData.name}`}
-            </h1>
-            <p className="text-slate-500 text-sm">
-              Level {formData.level} Access Control
-            </p>
+    <EditPage
+      backLabel="Roles"
+      backHref="/roles"
+      redirectTo="/roles"
+      noun="role"
+      title={isCreateMode ? 'New Role' : `Edit Role: ${formData.name}`}
+      subtitle={`Level ${formData.level} Access Control`}
+      isNew={isCreateMode}
+      dirty={dirty}
+      tabs={tabs}
+      tab={activeTab}
+      onTab={setActiveTab}
+      onSave={handleSave}
+      onDiscard={() => setFormData(initial)}
+    >
+      {activeTab === 'permissions' && (
+        <FormSection title="Access Control Matrix" columns={1}>
+          <div className="flex justify-end gap-2">
+            <Button variant="secondary" size="sm" onClick={() => handlePermissionsChange(DEFAULT_PERMISSIONS.map(p => ({ ...p, actions: { view: true, create: true, edit: true, delete: true, approve: true } })))}>Grant All</Button>
+            <Button variant="danger" size="sm" onClick={() => handlePermissionsChange(DEFAULT_PERMISSIONS.map(p => ({ ...p, actions: { view: false, create: false, edit: false, delete: false, approve: false } })))}>Revoke All</Button>
           </div>
-        </div>
-        <div className="flex gap-3">
-          <button
-            onClick={() => router.push('/roles')}
-            className="px-4 py-2 border border-slate-200 rounded-lg text-slate-600 text-sm font-medium hover:bg-slate-50 flex items-center gap-2"
-          >
-            <X className="w-4 h-4" /> Cancel
-          </button>
-          <button
-            onClick={handleSave}
-            className="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 flex items-center gap-2 shadow-sm"
-          >
-            <Save className="w-4 h-4" /> {isCreateMode ? 'Create Role' : 'Save Changes'}
-          </button>
-        </div>
-      </div>
+          <PermissionMatrix permissions={formData.permissions} onChange={handlePermissionsChange} />
+        </FormSection>
+      )}
 
-      <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-        <div className="border-b border-slate-200 overflow-x-auto">
-          <div className="flex">
-            {tabs.map(tab => (
-              <button
-                key={tab.id}
-                onClick={() => setActiveTab(tab.id)}
-                className={`flex items-center gap-2 px-6 py-4 text-sm font-medium whitespace-nowrap transition-colors border-b-2 ${
-                  activeTab === tab.id
-                    ? 'border-blue-500 text-blue-600 bg-blue-50/50'
-                    : 'border-transparent text-slate-500 hover:text-slate-700 hover:bg-slate-50'
-                }`}
-              >
-                <tab.icon className="w-4 h-4" />
-                {tab.label}
-              </button>
-            ))}
-          </div>
-        </div>
+      {activeTab === 'details' && (
+        <FormSection title="Role Details">
+          <Field label="Role Name">
+            <Input type="text" value={formData.name} onChange={(e) => updateField('name', e.target.value)} placeholder="e.g., Nurse" aria-label="Role Name" />
+          </Field>
+          <Field label="Access Level">
+            <Input type="number" value={formData.level} onChange={(e) => updateField('level', parseInt(e.target.value) || 1)} min="1" max="10" aria-label="Access Level" />
+          </Field>
+          <Field label="Description" span="full">
+            <Textarea value={formData.description} onChange={(e) => updateField('description', e.target.value)} rows={3} placeholder="Role description and responsibilities..." aria-label="Description" />
+          </Field>
+        </FormSection>
+      )}
 
-        <div className="p-6">
-          {activeTab === 'permissions' && (
-            <div className="space-y-6">
-              <div className="flex justify-between items-center">
-                <h3 className="font-semibold text-slate-900">
-                  Access Control Matrix
-                </h3>
-                <div className="flex gap-2">
-                  <button
-                    onClick={() => handlePermissionsChange(DEFAULT_PERMISSIONS.map(p => ({ ...p, actions: { view: true, create: true, edit: true, delete: true, approve: true } })))}
-                    className="text-xs text-blue-600 hover:underline"
-                  >
-                    Grant All
-                  </button>
-                  <span className="text-slate-300">|</span>
-                  <button
-                    onClick={() => handlePermissionsChange(DEFAULT_PERMISSIONS.map(p => ({ ...p, actions: { view: false, create: false, edit: false, delete: false, approve: false } })))}
-                    className="text-xs text-red-600 hover:underline"
-                  >
-                    Revoke All
-                  </button>
-                </div>
-              </div>
-              <PermissionMatrix
-                permissions={formData.permissions}
-                onChange={handlePermissionsChange}
-              />
-            </div>
-          )}
+      {activeTab === 'users' && <FormSection title="Assigned Staff" description="Give the role only to people whose job needs it, and record why." columns={1}>
+        <EntryList<RoleAssignment>
+          noun="assignment"
+          empty="No staff assigned to this role."
+          items={formData.assignments || []}
+          onAdd={(item) => updateField('assignments', [...(formData.assignments || []), item])}
+          onUpdate={(item) => updateField('assignments', (formData.assignments || []).map(x => x.id === item.id ? item : x))}
+          onRemove={(rid) => updateField('assignments', (formData.assignments || []).filter(x => x.id !== rid))}
+          note="Recorded on the role. It does not change what anyone can do in this demo."
+          fields={[
+            { key: 'staffId', label: 'Staff member', type: 'select', required: true, options: staffMembers.map(s => ({ value: s.id, label: `${s.name} (${s.department})` })) },
+            { key: 'effective', label: 'Effective from', type: 'date', required: true },
+            { key: 'expires', label: 'Expires', type: 'date' },
+            { key: 'reason', label: 'Business reason', required: true, full: true },
+          ]}
+          summary={(x) => ({
+            title: staffMembers.find(s => s.id === x.staffId)?.name ?? 'Unknown staff member',
+            meta: [`from ${x.effective}`, x.expires && `expires ${x.expires}`, x.reason],
+          })}
+        />
+      </FormSection>}
 
-          {activeTab === 'details' && (
-            <div className="max-w-2xl space-y-4">
-              <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">
-                  Role Name
-                </label>
-                <input
-                  type="text"
-                  value={formData.name}
-                  onChange={(e) => updateField('name', e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm focus:ring-blue-500 focus:border-blue-500"
-                  placeholder="e.g., Nurse"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">
-                  Description
-                </label>
-                <textarea
-                  value={formData.description}
-                  onChange={(e) => updateField('description', e.target.value)}
-                  rows={3}
-                  className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm focus:ring-blue-500 focus:border-blue-500"
-                  placeholder="Role description and responsibilities..."
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">
-                  Access Level
-                </label>
-                <input
-                  type="number"
-                  value={formData.level}
-                  onChange={(e) => updateField('level', parseInt(e.target.value) || 1)}
-                  className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm focus:ring-blue-500 focus:border-blue-500"
-                  min="1"
-                  max="10"
-                />
-              </div>
-            </div>
-          )}
-
-          {activeTab === 'users' && (
-            <div className="text-center py-12 text-slate-500">
-              User assignment list placeholder
-            </div>
-          )}
-
-          {activeTab === 'audit' && (
-            <div className="text-center py-12 text-slate-500">
-              Audit logs placeholder
-            </div>
-          )}
-        </div>
-      </div>
-    </div>
+      {activeTab === 'audit' && <FormSection title="Access Reviews" description="Periodic check that this role and its members are still right. This is not an automatic audit trail; the app does not keep one yet." columns={1}>
+        <EntryList<AccessReview>
+          noun="access review"
+          empty="This role has not been reviewed."
+          items={formData.accessReviews || []}
+          onAdd={(item) => updateField('accessReviews', [...(formData.accessReviews || []), item])}
+          note="Use Save changes to keep this on the role."
+          fields={[
+            { key: 'date', label: 'Review date', type: 'date', required: true },
+            { key: 'reviewer', label: 'Reviewer', required: true },
+            { key: 'decision', label: 'Decision', type: 'select', required: true, options: ['Certified', 'Changes required', 'Revoke'] },
+            { key: 'nextReview', label: 'Next review due', type: 'date' },
+            { key: 'notes', label: 'Notes', type: 'textarea', full: true },
+          ]}
+          summary={(x) => ({
+            title: x.date,
+            meta: [`Reviewed by ${x.reviewer}`, x.nextReview && `Next due ${x.nextReview}`],
+            note: x.notes,
+            badge: { label: x.decision, tone: x.decision === 'Certified' ? 'green' : x.decision === 'Revoke' ? 'rose' : 'amber' },
+          })}
+        />
+      </FormSection>}
+    </EditPage>
   );
 }

@@ -1,31 +1,130 @@
-
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
+/* Design tokens, as RGB channels so Tailwind opacity modifiers (bg-forest/10) work. */
+:root {
+  --c-bg: 243 244 239;
+  --c-surface: 255 255 255;
+  --c-surface-2: 238 240 233;
+  --c-surface-3: 228 232 223;
+  --c-line: 226 229 220;
+  --c-line-2: 210 215 203;
+  --c-fg: 13 34 25;
+  --c-fg-muted: 77 92 84;
+  --c-fg-subtle: 134 145 138;
+  --c-forest: 11 61 46;
+  --c-forest-2: 18 80 61;
+  --c-forest-3: 28 102 80;
+  --c-lime: 198 243 107;
+  --c-lime-2: 212 247 138;
+  --c-mint: 220 239 226;
+  --c-amber: 183 121 31;
+  --c-amber-soft: 251 239 217;
+  --c-rose: 180 35 24;
+  --c-rose-soft: 253 236 234;
+  --c-sky: 29 95 168;
+  --c-sky-soft: 229 239 250;
+  --c-ink: 13 34 25;
+}
+
+/* Dark theme: the same tokens, re-pointed. */
+.dark {
+  color-scheme: dark;
+  --c-bg: 10 12 11;
+  --c-surface: 18 21 20;
+  --c-surface-2: 25 29 27;
+  --c-surface-3: 34 39 37;
+  --c-line: 34 40 38;
+  --c-line-2: 47 54 51;
+  --c-fg: 236 238 233;
+  --c-fg-muted: 155 164 158;
+  --c-fg-subtle: 105 114 109;
+  --c-forest: 26 110 79;
+  --c-forest-2: 31 128 92;
+  --c-forest-3: 109 220 170;
+  --c-mint: 21 48 42;
+  --c-amber: 240 180 90;
+  --c-amber-soft: 46 36 20;
+  --c-rose: 244 127 116;
+  --c-rose-soft: 50 23 21;
+  --c-sky: 127 179 240;
+  --c-sky-soft: 20 34 53;
+  --c-ink: 10 12 11;
+}
+
+html,
 body {
-  font-family: 'Inter', sans-serif;
-  background-color: #f8fafc; /* slate-50 */
-  color: #0f172a; /* slate-900 */
+  background: rgb(var(--c-bg));
+  color: rgb(var(--c-fg));
+  -webkit-font-smoothing: antialiased;
 }
 
-/* Custom scrollbar for cleaner look */
-::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+.dark ::selection {
+  background: rgb(var(--c-lime));
+  color: #0a0c0b;
 }
 
-::-webkit-scrollbar-track {
-  background: transparent;
+input[type='checkbox'],
+input[type='radio'] {
+  accent-color: #0b3d2e;
 }
 
-::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
-  border-radius: 4px;
+/* Theme change: the new theme grows in as a circle from the click, so the default crossfade is switched off. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
 }
 
-::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
+/* Polish: one consistent keyboard focus ring and quieter scrollbars (in the base layer, so a utility like outline-none can still override them), and no motion for people who ask for none. */
+@layer base {
+  html {
+    font-feature-settings: 'cv11', 'ss01';
+    text-rendering: optimizeLegibility;
+  }
+
+  :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 2px solid rgb(var(--c-forest-3));
+    outline-offset: 2px;
+    border-radius: inherit;
+  }
+
+  /* A rounded thumb you can see at rest and that firms up under the pointer. Chrome, Edge and Safari use the WebKit pieces; Firefox falls back to the standard properties. */
+  ::-webkit-scrollbar {
+    width: 12px;
+    height: 12px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background-color: color-mix(in srgb, rgb(var(--c-fg)) 38%, transparent);
+    background-clip: padding-box;
+    border: 3px solid transparent;
+    border-radius: 999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background-color: color-mix(in srgb, rgb(var(--c-fg)) 62%, transparent);
+  }
+  ::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+  @supports not selector(::-webkit-scrollbar) {
+    * {
+      scrollbar-width: thin;
+      scrollbar-color: color-mix(in srgb, rgb(var(--c-fg)) 45%, transparent) transparent;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

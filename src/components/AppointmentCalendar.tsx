@@ -6,21 +6,21 @@ export function AppointmentCalendar() {
   const getSpecialtyColor = (specialty: string) => {
     switch (specialty) {
       case 'Cardiology':
-        return 'bg-blue-50 border-blue-100 text-blue-700';
+        return 'bg-mint border-forest/25 text-forest-3';
       case 'Neurology':
-        return 'bg-purple-50 border-purple-100 text-purple-700';
+        return 'bg-sky-soft border-sky/25 text-sky';
       case 'Orthopedics':
-        return 'bg-emerald-50 border-emerald-100 text-emerald-700';
+        return 'bg-mint border-forest-3/25 text-forest-3';
       default:
-        return 'bg-slate-50 border-slate-100 text-slate-700';
+        return 'bg-surface-2 border-line text-fg';
     }
   };
-  return <div className="bg-white p-6 rounded-xl border border-slate-100 shadow-sm h-full">
+  return <div className="bg-surface p-6 rounded-xl border border-line shadow-sm h-full">
       <div className="flex justify-between items-center mb-6">
-        <h3 className="text-lg font-semibold text-slate-800">
+        <h3 className="text-lg font-semibold text-fg">
           Today&apos;s Schedule
         </h3>
-        <button className="text-slate-400 hover:text-slate-600">
+        <button className="text-fg-subtle hover:text-fg-muted">
           <MoreHorizontal className="w-5 h-5" />
         </button>
       </div>
@@ -49,13 +49,13 @@ export function AppointmentCalendar() {
               </p>
             </div>
 
-            <div className="p-1.5 rounded-full bg-white bg-opacity-40 hover:bg-opacity-60 transition-colors">
+            <div className="p-1.5 rounded-full bg-surface bg-opacity-40 hover:bg-opacity-60 transition-colors">
               <Clock className="w-4 h-4" />
             </div>
           </motion.div>)}
       </div>
 
-      <button className="w-full mt-4 py-2 text-sm text-slate-500 hover:text-slate-700 font-medium border border-dashed border-slate-200 rounded-lg hover:border-slate-300 transition-colors">
+      <button className="w-full mt-4 py-2 text-sm text-fg-muted hover:text-fg font-medium border border-dashed border-line rounded-lg hover:border-line-2 transition-colors">
         View Full Calendar
       </button>
     </div>;

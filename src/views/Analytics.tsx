@@ -38,91 +38,91 @@ const riskData = [{
 }, {
   level: 'Critical',
   count: 25
-}];
+}];import { PageHeader } from '@/components/ui/parts';
+import { Select } from '@/components/ui/Field';
+
 export function Analytics() {
   return <div className="space-y-6">
-      <div className="flex justify-between items-center">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">
-            Hospital Analytics
-          </h1>
-          <p className="text-slate-500 text-sm">
-            Performance metrics and patient trends
-          </p>
-        </div>
-        <div className="flex gap-2">
-          <select className="bg-white border border-slate-200 text-slate-700 text-sm rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 outline-none">
+      <PageHeader
+        title="Hospital Analytics"
+        description="Performance metrics and patient trends"
+        actions={
+          <>
+            <div className="flex gap-2">
+          <div className="w-44"><Select aria-label="Filter">
             <option>Last 6 Months</option>
             <option>Last Year</option>
             <option>All Time</option>
-          </select>
-          <button className="bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 px-4 py-2 rounded-lg flex items-center gap-2 text-sm font-medium transition-colors">
+          </Select></div>
+          <button className="bg-surface border border-line hover:bg-surface-2 text-fg px-4 py-2 rounded-lg flex items-center gap-2 text-sm font-medium transition-colors">
             <Download className="w-4 h-4" />
             Export Report
           </button>
         </div>
-      </div>
+          </>
+        }
+      />
 
       {/* KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-        <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
+        <div className="bg-surface p-6 rounded-xl border border-line shadow-sm">
           <div className="flex justify-between items-start mb-4">
-            <div className="p-2 bg-blue-50 rounded-lg text-blue-600">
+            <div className="p-2 bg-mint rounded-lg text-forest-3">
               <Users className="w-5 h-5" />
             </div>
-            <span className="text-xs font-medium text-green-600 bg-green-50 px-2 py-1 rounded-full">
+            <span className="text-xs font-medium text-forest-3 bg-mint px-2 py-1 rounded-full">
               +12%
             </span>
           </div>
-          <h3 className="text-slate-500 text-sm font-medium">
+          <h3 className="text-fg-muted text-sm font-medium">
             Total Admissions
           </h3>
-          <p className="text-2xl font-bold text-slate-900">1,284</p>
+          <p className="text-2xl font-bold text-fg">1,284</p>
         </div>
-        <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
+        <div className="bg-surface p-6 rounded-xl border border-line shadow-sm">
           <div className="flex justify-between items-start mb-4">
-            <div className="p-2 bg-purple-50 rounded-lg text-purple-600">
+            <div className="p-2 bg-sky-soft rounded-lg text-sky">
               <Activity className="w-5 h-5" />
             </div>
-            <span className="text-xs font-medium text-green-600 bg-green-50 px-2 py-1 rounded-full">
+            <span className="text-xs font-medium text-forest-3 bg-mint px-2 py-1 rounded-full">
               +5%
             </span>
           </div>
-          <h3 className="text-slate-500 text-sm font-medium">
+          <h3 className="text-fg-muted text-sm font-medium">
             Avg. Recovery Rate
           </h3>
-          <p className="text-2xl font-bold text-slate-900">94.2%</p>
+          <p className="text-2xl font-bold text-fg">94.2%</p>
         </div>
-        <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
+        <div className="bg-surface p-6 rounded-xl border border-line shadow-sm">
           <div className="flex justify-between items-start mb-4">
-            <div className="p-2 bg-amber-50 rounded-lg text-amber-600">
+            <div className="p-2 bg-amber-soft rounded-lg text-amber">
               <Clock className="w-5 h-5" />
             </div>
-            <span className="text-xs font-medium text-red-600 bg-red-50 px-2 py-1 rounded-full">
+            <span className="text-xs font-medium text-rose bg-rose-soft px-2 py-1 rounded-full">
               -2%
             </span>
           </div>
-          <h3 className="text-slate-500 text-sm font-medium">Avg. Wait Time</h3>
-          <p className="text-2xl font-bold text-slate-900">18m</p>
+          <h3 className="text-fg-muted text-sm font-medium">Avg. Wait Time</h3>
+          <p className="text-2xl font-bold text-fg">18m</p>
         </div>
-        <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
+        <div className="bg-surface p-6 rounded-xl border border-line shadow-sm">
           <div className="flex justify-between items-start mb-4">
-            <div className="p-2 bg-green-50 rounded-lg text-green-600">
+            <div className="p-2 bg-mint rounded-lg text-forest-3">
               <BarChart2 className="w-5 h-5" />
             </div>
-            <span className="text-xs font-medium text-green-600 bg-green-50 px-2 py-1 rounded-full">
+            <span className="text-xs font-medium text-forest-3 bg-mint px-2 py-1 rounded-full">
               +8%
             </span>
           </div>
-          <h3 className="text-slate-500 text-sm font-medium">Bed Occupancy</h3>
-          <p className="text-2xl font-bold text-slate-900">82%</p>
+          <h3 className="text-fg-muted text-sm font-medium">Bed Occupancy</h3>
+          <p className="text-2xl font-bold text-fg">82%</p>
         </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Admissions Chart */}
-        <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
-          <h3 className="text-lg font-semibold text-slate-800 mb-6">
+        <div className="bg-surface p-6 rounded-xl border border-line shadow-sm">
+          <h3 className="text-lg font-semibold text-fg mb-6">
             Admissions vs Discharges
           </h3>
           <div className="h-[300px]">
@@ -130,15 +130,15 @@ export function Analytics() {
               <AreaChart data={admissionData}>
                 <defs>
                   <linearGradient id="colorAdm" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.1} />
-                    <stop offset="95%" stopColor="#3b82f6" stopOpacity={0} />
+                    <stop offset="5%" stopColor="rgb(var(--c-forest-3))" stopOpacity={0.1} />
+                    <stop offset="95%" stopColor="rgb(var(--c-forest-3))" stopOpacity={0} />
                   </linearGradient>
                   <linearGradient id="colorDis" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#10b981" stopOpacity={0.1} />
-                    <stop offset="95%" stopColor="#10b981" stopOpacity={0} />
+                    <stop offset="5%" stopColor="rgb(var(--c-sky))" stopOpacity={0.1} />
+                    <stop offset="95%" stopColor="rgb(var(--c-sky))" stopOpacity={0} />
                   </linearGradient>
                 </defs>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
+                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgb(var(--c-line))" />
                 <XAxis dataKey="month" axisLine={false} tickLine={false} tick={{
                 fill: '#94a3b8'
               }} />
@@ -151,22 +151,22 @@ export function Analytics() {
                 boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)'
               }} />
                 <Legend />
-                <Area type="monotone" dataKey="admissions" stroke="#3b82f6" fillOpacity={1} fill="url(#colorAdm)" name="Admissions" />
-                <Area type="monotone" dataKey="discharges" stroke="#10b981" fillOpacity={1} fill="url(#colorDis)" name="Discharges" />
+                <Area type="monotone" dataKey="admissions" stroke="rgb(var(--c-forest-3))" fillOpacity={1} fill="url(#colorAdm)" name="Admissions" />
+                <Area type="monotone" dataKey="discharges" stroke="rgb(var(--c-sky))" fillOpacity={1} fill="url(#colorDis)" name="Discharges" />
               </AreaChart>
             </ResponsiveContainer>
           </div>
         </div>
 
         {/* Risk Stratification */}
-        <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
-          <h3 className="text-lg font-semibold text-slate-800 mb-6">
+        <div className="bg-surface p-6 rounded-xl border border-line shadow-sm">
+          <h3 className="text-lg font-semibold text-fg mb-6">
             Patient Risk Stratification
           </h3>
           <div className="h-[300px]">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={riskData} layout="vertical">
-                <CartesianGrid strokeDasharray="3 3" horizontal={true} vertical={false} stroke="#f1f5f9" />
+                <CartesianGrid strokeDasharray="3 3" horizontal={true} vertical={false} stroke="rgb(var(--c-line))" />
                 <XAxis type="number" axisLine={false} tickLine={false} tick={{
                 fill: '#94a3b8'
               }} />

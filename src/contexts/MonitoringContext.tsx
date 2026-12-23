@@ -17,8 +17,10 @@ import {
   treatmentPlans as initialTreatmentPlans,
   messages as initialMessages,
   staffMembers as initialStaff,
-  roles as initialRoles
+  roles as initialRoles,
+  bloodDonors as initialDonors
 } from '@/data/mock';
+import type { BloodDonor } from '@/lib/bloodMatch';
 
 interface MonitoringContextType {
   // Patients
@@ -67,6 +69,12 @@ interface MonitoringContextType {
   updateStaff: (staff: Staff) => void;
   deleteStaff: (staffId: string) => void;
 
+  // Blood donor register
+  bloodDonors: BloodDonor[];
+  addBloodDonor: (donor: BloodDonor) => void;
+  updateBloodDonor: (donor: BloodDonor) => void;
+  deleteBloodDonor: (donorId: string) => void;
+
   // Roles
   roles: Role[];
   addRole: (role: Role) => void;
@@ -98,6 +106,11 @@ const saveToLocalStorage = (key: string, data: any) => {
 };
 
 export function MonitoringProvider({ children }: { children: ReactNode }) {
+  // Saved records live in localStorage, which the server can't see. Draw the app only in the
+  // browser, so the server's seed data is never left showing in place of what was saved.
+  const [ready, setReady] = useState(false);
+  useEffect(() => setReady(true), []);
+
   // Patients state with localStorage
   const [patients, setPatients] = useState<Patient[]>(() =>
     getFromLocalStorage('ehr_patients', initialPatients)
@@ -138,6 +151,16 @@ export function MonitoringProvider({ children }: { children: ReactNode }) {
   const [roles, setRoles] = useState<Role[]>(() =>
     getFromLocalStorage('ehr_roles', initialRoles)
   );
+
+  const [bloodDonors, setBloodDonors] = useState<BloodDonor[]>(() =>
+    getFromLocalStorage('ehr_blood_donors', initialDonors)
+  );
+  useEffect(() => {
+    saveToLocalStorage('ehr_blood_donors', bloodDonors);
+  }, [bloodDonors]);
+  const addBloodDonor = (donor: BloodDonor) => setBloodDonors(prev => [...prev, donor]);
+  const updateBloodDonor = (donor: BloodDonor) => setBloodDonors(prev => prev.map(d => d.id === donor.id ? donor : d));
+  const deleteBloodDonor = (donorId: string) => setBloodDonors(prev => prev.filter(d => d.id !== donorId));
 
   // Persist all data to localStorage when it changes
   useEffect(() => {
@@ -367,6 +390,12 @@ export function MonitoringProvider({ children }: { children: ReactNode }) {
         updateStaff,
         deleteStaff,
 
+        // Blood donor register
+        bloodDonors,
+        addBloodDonor,
+        updateBloodDonor,
+        deleteBloodDonor,
+
         // Roles
         roles,
         addRole,
@@ -374,7 +403,7 @@ export function MonitoringProvider({ children }: { children: ReactNode }) {
         deleteRole
       }}
     >
-      {children}
+      {ready ? children : null}
     </MonitoringContext.Provider>
   );
 }

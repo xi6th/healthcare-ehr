@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
-import { useParams, useRouter } from 'next/navigation';
-import { User, FileText, Pill, AlertTriangle, Activity, TestTube, Stethoscope, Save, X, ChevronLeft, Plus, Trash2, Users, Bed } from 'lucide-react';
-import { patients, staffMembers, type Patient } from '@/data/mock';
+import { useParams } from 'next/navigation';
+import { Plus, Trash2 } from 'lucide-react';
+import { patients, staffMembers, type Patient, type Medication, type Allergy, type ConsultantNote, type HistoryEntry, type LabResult, type DialysisSession, type TransplantRecord } from '@/data/mock';
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { useMonitoring } from '@/contexts/MonitoringContext';
 
@@ -48,16 +48,32 @@ const DEFAULT_NEW_PATIENT: Patient = {
     lastUpdated: 'Live'
   }
 };
+import { EditPage } from '@/components/ui/EditPage';
+import { FormSection, Placeholder } from '@/components/ui/FormSection';
+import { Field, Input, Select, Textarea, Toggle, ChoiceChips } from '@/components/ui/Field';
+import { Button } from '@/components/ui/Button';
+import { Badge } from '@/components/ui/parts';
+import { Avatar } from '@/components/ui/Avatar';
+import { EntryList } from '@/components/ui/EntryList';
+import { useToast } from '@/components/ui/toast';
+import { ANTIGENS, BLOOD_TYPES, RARE_PHENOTYPES } from '@/lib/bloodMatch';
+
+const isLiving = (d: Record<string, string>) => d.donorType.startsWith('Living');
+const withoutDeceasedName = (t: TransplantRecord): TransplantRecord =>
+  t.donorType.startsWith('Living') ? t : { ...t, donorName: '', relationship: '' };
 
 export function PatientEdit() {
   const params = useParams();
   const id = params.id as string;
-  const router = useRouter();
   const {
     patients: globalPatients,
     updatePatient,
-    addPatient
+    addPatient,
+    labResults,
+    addLabResult,
+    updateLabResult
   } = useMonitoring();
+  const toast = useToast();
 
   // On /<entity>/new there is no [id] segment, so params.id is undefined.
   const isCreateMode = !id || id === 'new';
@@ -68,6 +84,8 @@ export function PatientEdit() {
 
   const [activeTab, setActiveTab] = useState('demographics');
   const [formData, setFormData] = useState(patient);
+  const [initial] = useState(formData);
+  const dirty = JSON.stringify(formData) !== JSON.stringify(initial);
 
   const handleSave = () => {
     if (isCreateMode) {
@@ -82,374 +100,206 @@ export function PatientEdit() {
     } else {
       updatePatient(formData);
     }
-    router.push('/patients');
   };
 
-  const tabs = [{
-    id: 'demographics',
-    label: 'Demographics',
-    icon: User
-  }, {
-    id: 'admission',
-    label: 'Admission',
-    icon: Bed
-  }, {
-    id: 'care-team',
-    label: 'Care Team',
-    icon: Users
-  }, {
-    id: 'history',
-    label: 'Medical History',
-    icon: FileText
-  }, {
-    id: 'medications',
-    label: 'Medications',
-    icon: Pill
-  }, {
-    id: 'allergies',
-    label: 'Allergies',
-    icon: AlertTriangle
-  }, {
-    id: 'vitals',
-    label: 'Vitals History',
-    icon: Activity
-  }, {
-    id: 'labs',
-    label: 'Lab Results',
-    icon: TestTube
-  }, {
-    id: 'notes',
-    label: 'Consultant Notes',
-    icon: Stethoscope
-  }];
+  // Add, edit and remove for the lists that are saved with the patient.
+  function listProps<K extends 'medications' | 'allergies' | 'consultantNotes' | 'dialysis' | 'transplants'>(key: K) {
+    type Item = NonNullable<Patient[K]>[number];
+    const change = (next: (list: Item[]) => Item[]) =>
+      setFormData(prev => ({ ...prev, [key]: next((prev[key] || []) as Item[]) }));
+    return {
+      onAdd: (item: Item) => change(list => [...list, item]),
+      onUpdate: (item: Item) => change(list => list.map(i => i.id === item.id ? item : i)),
+      onRemove: (rid: string) => change(list => list.filter(i => i.id !== rid)),
+    };
+  }
 
-  return <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <div className="flex items-center gap-4">
-          <button onClick={() => router.push('/patients')} className="p-2 hover:bg-slate-100 rounded-full transition-colors">
-            <ChevronLeft className="w-6 h-6 text-slate-500" />
-          </button>
+  // Older records only have condition names; show those as entries too.
+  const history: HistoryEntry[] = formData.history ?? (formData.medicalHistory || []).map((condition, i) => ({
+    id: `h${i}`, category: 'Medical', condition, clinicalStatus: 'Unknown',
+  }));
+  const setHistory = (next: HistoryEntry[]) =>
+    setFormData(prev => ({ ...prev, history: next, medicalHistory: next.map(h => h.condition) }));
+
+  const tabs = [
+    { id: 'demographics', label: 'Demographics' },
+    { id: 'admission', label: 'Admission' },
+    { id: 'care-team', label: 'Care Team' },
+    { id: 'history', label: 'Medical History' },
+    { id: 'medications', label: 'Medications' },
+    { id: 'allergies', label: 'Allergies' },
+    { id: 'vitals', label: 'Vitals History' },
+    { id: 'labs', label: 'Lab Results' },
+    { id: 'dialysis', label: 'Dialysis' },
+    { id: 'transplants', label: 'Transplants' },
+    { id: 'notes', label: 'Consultant Notes' },
+  ];
+
+  return (
+    <EditPage
+      backLabel="Patients"
+      backHref="/patients"
+      redirectTo="/patients"
+      noun="patient"
+      leading={<Avatar name={isCreateMode ? 'New Patient' : patient.name} size={56} />}
+      title={isCreateMode ? 'New Patient' : patient.name}
+      badge={!isCreateMode && <Badge tone={patient.status === 'Critical' ? 'rose' : patient.status === 'Monitoring' ? 'amber' : 'green'} dot>{patient.status}</Badge>}
+      subtitle={isCreateMode ? 'Create a new patient record' : `MRN: ${patient.mrn} • ${patient.age} yrs • ${patient.gender}`}
+      isNew={isCreateMode}
+      dirty={dirty}
+      tabs={tabs}
+      tab={activeTab}
+      onTab={setActiveTab}
+      onSave={handleSave}
+      onDiscard={() => setFormData(initial)}
+    >
+      {activeTab === 'demographics' && <>
+        <FormSection title="Blood" description="Used to search the donor register. Confirm with the laboratory before recording." columns={2}>
+          <Field label="Blood type">
+            <Select aria-label="Blood type" value={formData.bloodType} onChange={(e) => setFormData(prev => ({ ...prev, bloodType: e.target.value }))}>
+              <option value="">Not typed</option>
+              {BLOOD_TYPES.map(t => <option key={t} value={t}>{t}</option>)}
+            </Select>
+          </Field>
+          <Field label="Rare phenotype">
+            <Select aria-label="Rare phenotype" value={formData.rarePhenotype ?? ''} onChange={(e) => setFormData(prev => ({ ...prev, rarePhenotype: e.target.value }))}>
+              <option value="">None recorded</option>
+              {RARE_PHENOTYPES.map(t => <option key={t} value={t}>{t}</option>)}
+            </Select>
+          </Field>
+          <Field label="Needs antigen-negative blood" hint="Antigens to avoid, usually because of an antibody" span="full">
+            <ChoiceChips multiple options={ANTIGENS} value={formData.antigenNegative ?? []} onChange={(v) => setFormData(prev => ({ ...prev, antigenNegative: v }))} />
+          </Field>
+        </FormSection>
+        <FormSection title="Personal Information">
+          <Field label="Full Name" required>
+            <Input type="text" value={formData.name} onChange={(e) => setFormData({ ...formData, name: e.target.value })} placeholder="Enter full name" aria-label="Full Name" />
+          </Field>
+          <Field label="MRN">
+            <Input type="text" value={formData.mrn} disabled aria-label="MRN" />
+          </Field>
+          <Field label="Date of Birth" required>
+            <Input type="date" value={formData.dob} onChange={(e) => setFormData({ ...formData, dob: e.target.value })} aria-label="Date of Birth" />
+          </Field>
+          <Field label="Gender" required>
+            <Select value={formData.gender} onChange={(e) => setFormData({ ...formData, gender: e.target.value })} aria-label="Gender">
+              <option>Male</option>
+              <option>Female</option>
+              <option>Other</option>
+            </Select>
+          </Field>
+        </FormSection>
+        <FormSection title="Contact & Address" columns={1}>
+          <Field label="Phone Number" required>
+            <Input type="tel" value={formData.contact} onChange={(e) => setFormData({ ...formData, contact: e.target.value })} placeholder="(555) 000-0000" aria-label="Phone Number" />
+          </Field>
+          <Field label="Address" required>
+            <Textarea value={formData.address} onChange={(e) => setFormData({ ...formData, address: e.target.value })} rows={3} placeholder="Enter full address" aria-label="Address" />
+          </Field>
+        </FormSection>
+      </>}
+
+      {activeTab === 'admission' && <FormSection title="Admission Details">
+          <Field label="Admission Status" required>
+            <Select value={formData.admissionStatus} onChange={(e) => setFormData({ ...formData, admissionStatus: e.target.value as any })} aria-label="Admission Status">
+              <option>Hospitalized</option>
+              <option>Outpatient</option>
+              <option>ICU</option>
+              <option>Discharged</option>
+            </Select>
+          </Field>
+          <Field label="Department" required>
+            <Select value={formData.department} onChange={(e) => setFormData({ ...formData, department: e.target.value })} aria-label="Department">
+              <option>Cardiology</option>
+              <option>Neurology</option>
+              <option>Oncology</option>
+              <option>Pediatrics</option>
+              <option>Emergency</option>
+              <option>General</option>
+            </Select>
+          </Field>
+          <Field label="Room / Bed">
+            <Input type="text" value={formData.roomNumber} onChange={(e) => setFormData({ ...formData, roomNumber: e.target.value })} placeholder="e.g. 304-A" aria-label="Room / Bed" />
+          </Field>
+          <Field label="Admission Date" required>
+            <Input type="date" value={formData.admissionDate} onChange={(e) => setFormData({ ...formData, admissionDate: e.target.value })} aria-label="Admission Date" />
+          </Field>
+        <div className="col-span-full flex items-center justify-between gap-4 rounded-xl border border-line bg-surface-2 p-4">
           <div>
-            <h1 className="text-2xl font-bold text-slate-900 flex items-center gap-3">
-              {isCreateMode ? 'New Patient' : patient.name}
-              {!isCreateMode && <span className={`text-sm px-2 py-0.5 rounded-full font-medium ${patient.status === 'Critical' ? 'bg-red-100 text-red-700' : patient.status === 'Monitoring' ? 'bg-amber-100 text-amber-700' : 'bg-green-100 text-green-700'}`}>
-                {patient.status}
-              </span>}
-            </h1>
-            <p className="text-slate-500 text-sm">
-              {isCreateMode ? 'Create a new patient record' : `MRN: ${patient.mrn} • ${patient.age} yrs • ${patient.gender}`}
-            </p>
+            <h4 className="text-[14px] font-semibold">Live Monitoring</h4>
+            <p className="text-[13px] text-fg-muted">Enable real-time vitals tracking for this patient</p>
+          </div>
+          <Toggle label="Live Monitoring" checked={!!formData.isMonitored} onChange={(v) => setFormData({ ...formData, isMonitored: v })} />
+        </div>
+      </FormSection>}
+
+      {activeTab === 'care-team' && <FormSection title="Assigned Care Team" columns={1}>
+        <div className="flex justify-end">
+          <Button variant="secondary" size="sm" icon={<Plus size={14} />}>Assign Staff</Button>
+        </div>
+        {(formData.careTeam || []).map((member, idx) => <div key={idx} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line p-4">
+          <div className="flex items-center gap-3">
+            <Avatar name={member.name} size={40} />
+            <div>
+              <p className="text-[14px] font-semibold">{member.name}</p>
+              <p className="text-[13px] text-fg-muted">{member.role} • {member.specialty}</p>
+            </div>
+          </div>
+          <div className="flex items-center gap-3">
+            <span className="text-[12px] text-fg-subtle">Assigned: {member.assignedDate}</span>
+            <Button variant="danger" size="sm" aria-label={`Remove ${member.name}`} icon={<Trash2 size={14} />} />
+          </div>
+        </div>)}
+
+        {/* Quick Assign Form (Mock) */}
+        <div className="rounded-xl border border-dashed border-line-2 bg-surface-2 p-4">
+          <h4 className="mb-3 text-[13px] font-semibold">Assign New Member</h4>
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+            <div className="min-w-0 flex-1">
+              <Select aria-label="Staff member">
+                <option>Select Staff Member...</option>
+                {staffMembers.map(s => <option key={s.id} value={s.id}>{s.name} ({s.role})</option>)}
+              </Select>
+            </div>
+            <div className="sm:w-52">
+              <Select aria-label="Care team role">
+                <option>Attending Physician</option>
+                <option>Primary Nurse</option>
+                <option>Consultant</option>
+                <option>Specialist</option>
+              </Select>
+            </div>
+            <Button>Assign</Button>
           </div>
         </div>
-        <div className="flex gap-3">
-          <button onClick={() => router.push('/patients')} className="px-4 py-2 border border-slate-200 rounded-lg text-slate-600 text-sm font-medium hover:bg-slate-50 flex items-center gap-2">
-            <X className="w-4 h-4" /> Cancel
-          </button>
-          <button onClick={handleSave} className="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 flex items-center gap-2 shadow-sm">
-            <Save className="w-4 h-4" /> {isCreateMode ? 'Create Patient' : 'Save Changes'}
-          </button>
-        </div>
-      </div>
+      </FormSection>}
 
-      {/* Tabs */}
-      <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-        <div className="border-b border-slate-200 overflow-x-auto">
-          <div className="flex">
-            {tabs.map(tab => <button key={tab.id} onClick={() => setActiveTab(tab.id)} className={`flex items-center gap-2 px-6 py-4 text-sm font-medium whitespace-nowrap transition-colors border-b-2 ${activeTab === tab.id ? 'border-blue-500 text-blue-600 bg-blue-50/50' : 'border-transparent text-slate-500 hover:text-slate-700 hover:bg-slate-50'}`}>
-                <tab.icon className="w-4 h-4" />
-                {tab.label}
-              </button>)}
-          </div>
-        </div>
+      {activeTab === 'medications' && <FormSection title="Current Medications" description="Reconcile each medication: what it is, how it is taken and why." columns={1}>
+        <EntryList<Medication>
+          noun="medication"
+          empty="No medications recorded."
+          items={formData.medications || []}
+          {...listProps('medications')}
+          note="Use Save changes to keep this on the record."
+          fields={[
+            { key: 'name', label: 'Medication', required: true },
+            { key: 'dosage', label: 'Dose', required: true, placeholder: 'e.g. 10 mg' },
+            { key: 'route', label: 'Route', type: 'select', required: true, options: ['Oral', 'Intravenous', 'Intramuscular', 'Subcutaneous', 'Inhaled', 'Topical', 'Other'] },
+            { key: 'frequency', label: 'Frequency', required: true, placeholder: 'e.g. Twice daily' },
+            { key: 'indication', label: 'Indication' },
+            { key: 'prescribedBy', label: 'Prescriber' },
+            { key: 'startDate', label: 'Start date', type: 'date' },
+            { key: 'status', label: 'Status', type: 'select', required: true, initial: 'Active', options: ['Active', 'Discontinued', 'Completed'] },
+          ]}
+          summary={(m) => ({
+            title: `${m.name} ${m.dosage}`,
+            meta: [m.route, m.frequency, m.indication && `for ${m.indication}`, m.prescribedBy, m.startDate && `from ${m.startDate}`],
+            badge: { label: m.status, tone: m.status === 'Active' ? 'green' : 'neutral' },
+          })}
+        />
+      </FormSection>}
 
-        <div className="p-6">
-          {activeTab === 'demographics' && <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div className="space-y-4">
-                <h3 className="font-semibold text-slate-900 border-b pb-2">
-                  Personal Information
-                </h3>
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-sm font-medium text-slate-700 mb-1">
-                      Full Name *
-                    </label>
-                    <input
-                      type="text"
-                      value={formData.name}
-                      onChange={e => setFormData({ ...formData, name: e.target.value })}
-                      className="w-full rounded-lg border-slate-200 text-sm"
-                      placeholder="Enter full name"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium text-slate-700 mb-1">
-                      MRN
-                    </label>
-                    <input
-                      type="text"
-                      value={formData.mrn}
-                      disabled
-                      className="w-full rounded-lg border-slate-200 bg-slate-50 text-sm"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium text-slate-700 mb-1">
-                      Date of Birth *
-                    </label>
-                    <input
-                      type="date"
-                      value={formData.dob}
-                      onChange={e => setFormData({ ...formData, dob: e.target.value })}
-                      className="w-full rounded-lg border-slate-200 text-sm"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium text-slate-700 mb-1">
-                      Gender *
-                    </label>
-                    <select
-                      value={formData.gender}
-                      onChange={e => setFormData({ ...formData, gender: e.target.value })}
-                      className="w-full rounded-lg border-slate-200 text-sm"
-                    >
-                      <option>Male</option>
-                      <option>Female</option>
-                      <option>Other</option>
-                    </select>
-                  </div>
-                </div>
-              </div>
-              <div className="space-y-4">
-                <h3 className="font-semibold text-slate-900 border-b pb-2">
-                  Contact & Address
-                </h3>
-                <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1">
-                    Phone Number *
-                  </label>
-                  <input
-                    type="tel"
-                    value={formData.contact}
-                    onChange={e => setFormData({ ...formData, contact: e.target.value })}
-                    className="w-full rounded-lg border-slate-200 text-sm"
-                    placeholder="(555) 000-0000"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1">
-                    Address *
-                  </label>
-                  <textarea
-                    value={formData.address}
-                    onChange={e => setFormData({ ...formData, address: e.target.value })}
-                    rows={3}
-                    className="w-full rounded-lg border-slate-200 text-sm"
-                    placeholder="Enter full address"
-                  />
-                </div>
-              </div>
-            </div>}
-
-          {activeTab === 'admission' && <div className="space-y-6">
-              <h3 className="font-semibold text-slate-900 border-b pb-2">
-                Admission Details
-              </h3>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1">
-                    Admission Status *
-                  </label>
-                  <select
-                    value={formData.admissionStatus}
-                    onChange={e => setFormData({ ...formData, admissionStatus: e.target.value as any })}
-                    className="w-full rounded-lg border-slate-200 text-sm"
-                  >
-                    <option value="Hospitalized">Hospitalized</option>
-                    <option value="Outpatient">Outpatient</option>
-                    <option value="ICU">ICU</option>
-                    <option value="Discharged">Discharged</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1">
-                    Department *
-                  </label>
-                  <select
-                    value={formData.department}
-                    onChange={e => setFormData({ ...formData, department: e.target.value })}
-                    className="w-full rounded-lg border-slate-200 text-sm"
-                  >
-                    <option>Cardiology</option>
-                    <option>Neurology</option>
-                    <option>Oncology</option>
-                    <option>Pediatrics</option>
-                    <option>Emergency</option>
-                    <option>General</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1">
-                    Room / Bed
-                  </label>
-                  <input
-                    type="text"
-                    value={formData.roomNumber}
-                    onChange={e => setFormData({ ...formData, roomNumber: e.target.value })}
-                    className="w-full rounded-lg border-slate-200 text-sm"
-                    placeholder="e.g. 304-A"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1">
-                    Admission Date *
-                  </label>
-                  <input
-                    type="date"
-                    value={formData.admissionDate}
-                    onChange={e => setFormData({ ...formData, admissionDate: e.target.value })}
-                    className="w-full rounded-lg border-slate-200 text-sm"
-                  />
-                </div>
-              </div>
-
-              <div className="p-4 bg-blue-50 border border-blue-100 rounded-lg">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <h4 className="font-medium text-blue-900">
-                      Live Monitoring
-                    </h4>
-                    <p className="text-sm text-blue-700">
-                      Enable real-time vitals tracking for this patient
-                    </p>
-                  </div>
-                  <button
-                    onClick={() => setFormData({ ...formData, isMonitored: !formData.isMonitored })}
-                    className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 ${formData.isMonitored ? 'bg-blue-600' : 'bg-slate-300'}`}
-                  >
-                    <span className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${formData.isMonitored ? 'translate-x-6' : 'translate-x-1'}`} />
-                  </button>
-                </div>
-              </div>
-            </div>}
-
-          {activeTab === 'care-team' && <div className="space-y-6">
-              <div className="flex justify-between items-center border-b pb-2">
-                <h3 className="font-semibold text-slate-900">
-                  Assigned Care Team
-                </h3>
-                <button className="text-sm text-blue-600 font-medium hover:text-blue-700 flex items-center gap-1">
-                  <Plus className="w-4 h-4" /> Assign Staff
-                </button>
-              </div>
-
-              <div className="space-y-4">
-                {(formData.careTeam || []).map((member, idx) => <div key={idx} className="flex items-center justify-between p-4 bg-white border border-slate-200 rounded-lg">
-                    <div className="flex items-center gap-4">
-                      <div className="w-10 h-10 bg-slate-100 rounded-full flex items-center justify-center text-slate-500 font-bold">
-                        {member.name.charAt(0)}
-                      </div>
-                      <div>
-                        <p className="font-medium text-slate-900">
-                          {member.name}
-                        </p>
-                        <p className="text-sm text-slate-500">
-                          {member.role} • {member.specialty}
-                        </p>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-4">
-                      <span className="text-xs text-slate-400">
-                        Assigned: {member.assignedDate}
-                      </span>
-                      <button className="text-red-500 hover:text-red-700 p-2 hover:bg-red-50 rounded-full transition-colors">
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    </div>
-                  </div>)}
-
-                {/* Quick Assign Form (Mock) */}
-                <div className="p-4 bg-slate-50 rounded-lg border border-dashed border-slate-300">
-                  <h4 className="text-sm font-medium text-slate-700 mb-3">
-                    Assign New Member
-                  </h4>
-                  <div className="flex gap-3">
-                    <select className="flex-1 rounded-lg border-slate-200 text-sm">
-                      <option>Select Staff Member...</option>
-                      {staffMembers.map(s => <option key={s.id} value={s.id}>
-                          {s.name} ({s.role})
-                        </option>)}
-                    </select>
-                    <select className="w-48 rounded-lg border-slate-200 text-sm">
-                      <option>Attending Physician</option>
-                      <option>Primary Nurse</option>
-                      <option>Consultant</option>
-                      <option>Specialist</option>
-                    </select>
-                    <button className="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700">
-                      Assign
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </div>}
-
-          {activeTab === 'medications' && <div className="space-y-4">
-              <div className="flex justify-between items-center">
-                <h3 className="font-semibold text-slate-900">
-                  Current Medications
-                </h3>
-                <button className="text-sm text-blue-600 hover:text-blue-700 font-medium flex items-center gap-1">
-                  <Plus className="w-4 h-4" /> Add Medication
-                </button>
-              </div>
-              <table className="w-full text-left text-sm">
-                <thead className="bg-slate-50">
-                  <tr>
-                    <th className="px-4 py-2 rounded-l-lg">Medication</th>
-                    <th className="px-4 py-2">Dosage</th>
-                    <th className="px-4 py-2">Frequency</th>
-                    <th className="px-4 py-2">Start Date</th>
-                    <th className="px-4 py-2">Prescriber</th>
-                    <th className="px-4 py-2 rounded-r-lg"></th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {(formData.medications || []).map(med => <tr key={med.id}>
-                      <td className="px-4 py-3 font-medium text-slate-900">
-                        {med.name}
-                      </td>
-                      <td className="px-4 py-3 text-slate-600">{med.dosage}</td>
-                      <td className="px-4 py-3 text-slate-600">
-                        {med.frequency}
-                      </td>
-                      <td className="px-4 py-3 text-slate-600">
-                        {med.startDate}
-                      </td>
-                      <td className="px-4 py-3 text-slate-600">
-                        {med.prescribedBy}
-                      </td>
-                      <td className="px-4 py-3 text-right">
-                        <button className="text-red-500 hover:text-red-700">
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      </td>
-                    </tr>)}
-                  {(formData.medications || []).length === 0 && (
-                    <tr>
-                      <td colSpan={6} className="px-4 py-8 text-center text-slate-400">
-                        No medications added yet
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>}
-
-          {activeTab === 'vitals' && !isCreateMode && <div className="space-y-6">
-              <h3 className="font-semibold text-slate-900">
-                Vitals Trends (Last 24h)
-              </h3>
+      {activeTab === 'vitals' && !isCreateMode && <FormSection title="Vitals Trends (Last 24h)" columns={1}>
               <div className="h-[400px] w-full">
                 <ResponsiveContainer width="100%" height="100%">
                   <AreaChart data={[{
@@ -483,7 +333,7 @@ export function PatientEdit() {
                         <stop offset="95%" stopColor="#f43f5e" stopOpacity={0} />
                       </linearGradient>
                     </defs>
-                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
+                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgb(var(--c-line))" />
                     <XAxis dataKey="time" axisLine={false} tickLine={false} tick={{
                   fill: '#94a3b8'
                 }} />
@@ -500,26 +350,214 @@ export function PatientEdit() {
                   </AreaChart>
                 </ResponsiveContainer>
               </div>
-            </div>}
+      </FormSection>}
 
-          {activeTab === 'vitals' && isCreateMode && <div className="text-center py-12 text-slate-500">
-              Vitals history will be available after creating the patient record
-            </div>}
+      {activeTab === 'vitals' && isCreateMode && <FormSection title="Initial Vitals" description="Recorded with the new patient." columns={3}>
+        {([
+          ['hr', 'Heart rate (bpm)', 'number'],
+          ['bp', 'Blood pressure (mmHg)', 'text'],
+          ['temp', 'Temperature', 'number'],
+          ['spo2', 'SpO2 (%)', 'number'],
+          ['rr', 'Respiratory rate (/min)', 'number'],
+        ] as const).map(([key, label, type]) => <Field key={key} label={label}>
+          <Input
+            aria-label={label}
+            type={type}
+            step={key === 'temp' ? 0.1 : 1}
+            value={formData.vitals[key]}
+            onChange={(e) => setFormData(prev => ({ ...prev, vitals: { ...prev.vitals, [key]: type === 'number' ? Number(e.target.value) : e.target.value } }))}
+          />
+        </Field>)}
+      </FormSection>}
 
-          {/* Placeholders for other tabs */}
-          {activeTab === 'history' && <div className="text-center py-12 text-slate-500">
-              Medical History content placeholder
-            </div>}
-          {activeTab === 'allergies' && <div className="text-center py-12 text-slate-500">
-              Allergies content placeholder
-            </div>}
-          {activeTab === 'labs' && <div className="text-center py-12 text-slate-500">
-              Lab Results content placeholder
-            </div>}
-          {activeTab === 'notes' && <div className="text-center py-12 text-slate-500">
-              Consultant Notes content placeholder
-            </div>}
-        </div>
-      </div>
-    </div>;
+      {activeTab === 'history' && <FormSection title="Medical History" description="Past medical, surgical, family and social history." columns={1}>
+        <EntryList<HistoryEntry>
+          noun="history entry"
+          empty="No history recorded."
+          items={history}
+          onAdd={(item) => setHistory([...history, item])}
+          onUpdate={(item) => setHistory(history.map(h => h.id === item.id ? item : h))}
+          onRemove={(rid) => setHistory(history.filter(h => h.id !== rid))}
+          note="Use Save changes to keep this on the record."
+          fields={[
+            { key: 'category', label: 'Category', type: 'select', required: true, initial: 'Medical', options: ['Medical', 'Surgical', 'Family', 'Social'] },
+            { key: 'condition', label: 'Condition, procedure or habit', required: true },
+            { key: 'relation', label: 'Relative', type: 'select', options: ['Mother', 'Father', 'Sibling', 'Child', 'Grandparent', 'Other'], when: (d) => d.category === 'Family' },
+            { key: 'clinicalStatus', label: 'Clinical status', type: 'select', required: true, initial: 'Active', options: ['Active', 'Recurrence', 'Relapse', 'Inactive', 'Remission', 'Resolved', 'Unknown'] },
+            { key: 'onset', label: 'Onset or date', type: 'date' },
+            { key: 'notes', label: 'Notes', type: 'textarea', full: true },
+          ]}
+          summary={(h) => ({
+            title: h.condition,
+            meta: [h.category, h.category === 'Family' && h.relation, h.onset],
+            note: h.notes,
+            badge: { label: h.clinicalStatus, tone: h.clinicalStatus === 'Active' ? 'amber' : 'neutral' },
+          })}
+        />
+      </FormSection>}
+
+      {activeTab === 'allergies' && <FormSection title="Allergies and Intolerances" description="Criticality is the potential for harm; severity describes the reaction that happened." columns={1}>
+        <EntryList<Allergy>
+          noun="allergy"
+          empty="Nothing recorded. An empty list does not confirm the patient has no allergies."
+          items={formData.allergies || []}
+          {...listProps('allergies')}
+          note="Use Save changes to keep this on the record."
+          fields={[
+            { key: 'allergen', label: 'Substance', required: true },
+            { key: 'category', label: 'Category', type: 'select', options: ['Medication', 'Food', 'Environment', 'Biologic'] },
+            { key: 'type', label: 'Type', type: 'select', options: ['Allergy', 'Intolerance'], hint: 'Leave blank if unclear' },
+            { key: 'reaction', label: 'Reaction', required: true, placeholder: 'e.g. Hives, anaphylaxis' },
+            { key: 'severity', label: 'Reaction severity', type: 'select', required: true, options: ['Mild', 'Moderate', 'Severe'] },
+            { key: 'criticality', label: 'Criticality', type: 'select', options: ['Low', 'High', 'Unable to assess'] },
+            { key: 'verification', label: 'Verification', type: 'select', required: true, initial: 'Unconfirmed', options: ['Unconfirmed', 'Confirmed', 'Refuted'] },
+            { key: 'clinicalStatus', label: 'Clinical status', type: 'select', required: true, initial: 'Active', options: ['Active', 'Inactive', 'Resolved'] },
+            { key: 'onset', label: 'First noticed', type: 'date' },
+            { key: 'notes', label: 'Notes', type: 'textarea', full: true },
+          ]}
+          summary={(a) => ({
+            title: a.allergen,
+            meta: [a.reaction, a.category, a.criticality && `Criticality: ${a.criticality}`, a.verification, a.clinicalStatus],
+            note: a.notes,
+            badge: { label: a.severity, tone: a.severity === 'Severe' ? 'rose' : a.severity === 'Moderate' ? 'amber' : 'neutral' },
+          })}
+        />
+      </FormSection>}
+
+      {activeTab === 'labs' && <FormSection title="Lab Results" description="Results filed for this patient. New results are saved straight away." columns={1}>
+        {isCreateMode ? <Placeholder>Create the patient first, then add lab results.</Placeholder> : <EntryList<LabResult>
+          noun="lab result"
+          empty="No lab results for this patient."
+          items={labResults.filter(l => l.patientId === formData.id)}
+          onAdd={(item) => {
+            addLabResult({ ...item, patientId: formData.id });
+            toast('Lab result saved');
+          }}
+          onUpdate={(item) => {
+            updateLabResult(item);
+            toast('Lab result updated');
+          }}
+          note="Saved immediately, separately from the patient record."
+          fields={[
+            { key: 'testName', label: 'Test', required: true },
+            { key: 'specimen', label: 'Specimen source', type: 'select', options: ['Blood', 'Urine', 'Swab', 'Stool', 'Tissue', 'CSF', 'Other'] },
+            { key: 'collectedAt', label: 'Collected', type: 'datetime-local' },
+            { key: 'date', label: 'Report date', type: 'date', required: true },
+            { key: 'value', label: 'Result' },
+            { key: 'unit', label: 'Units' },
+            { key: 'range', label: 'Reference interval' },
+            { key: 'flag', label: 'Flag', type: 'select', options: ['Normal', 'Low', 'High', 'Abnormal', 'Critical'] },
+            { key: 'status', label: 'Status', type: 'select', required: true, initial: 'Pending', options: ['Pending', 'Completed', 'Reviewed'] },
+            { key: 'orderedBy', label: 'Ordered by', required: true },
+            { key: 'doctorNotes', label: 'Comments', type: 'textarea', full: true },
+          ]}
+          summary={(l) => ({
+            title: l.testName,
+            meta: [l.date, [l.value, l.unit].filter(Boolean).join(' '), l.range && `Ref ${l.range}`, l.orderedBy],
+            note: l.doctorNotes,
+            badge: l.flag && l.flag !== 'Normal' ? { label: l.flag, tone: l.flag === 'Critical' ? 'rose' : 'amber' } : { label: l.status, tone: l.status === 'Pending' ? 'amber' : 'green' },
+          })}
+        />}
+      </FormSection>}
+
+      {activeTab === 'notes' && <FormSection title="Consultant Notes" description="Reason, findings, impression and recommendations for each consult." columns={1}>
+        <EntryList<ConsultantNote>
+          noun="consultant note"
+          empty="No consultant notes."
+          items={formData.consultantNotes || []}
+          {...listProps('consultantNotes')}
+          note="Use Save changes to keep this on the record."
+          fields={[
+            { key: 'consultantName', label: 'Consultant', required: true },
+            { key: 'specialty', label: 'Specialty', required: true },
+            { key: 'date', label: 'Date', type: 'date', required: true },
+            { key: 'type', label: 'Note type', type: 'select', required: true, initial: 'Consult', options: ['Consult', 'Progress Note', 'Discharge Summary'] },
+            { key: 'reason', label: 'Reason for consult', full: true },
+            { key: 'note', label: 'Findings', type: 'textarea', required: true, full: true },
+            { key: 'impression', label: 'Impression', type: 'textarea', full: true, hint: 'Answer the consult question directly' },
+            { key: 'recommendation', label: 'Recommendations', type: 'textarea', required: true, full: true },
+            { key: 'communicatedTo', label: 'Communicated to' },
+            { key: 'followUp', label: 'Follow-up plan' },
+          ]}
+          summary={(n) => ({
+            title: `${n.consultantName}, ${n.specialty}`,
+            meta: [n.date, n.reason, n.followUp && `Follow-up: ${n.followUp}`],
+            note: [n.impression || n.note, n.recommendation && `Recommendations: ${n.recommendation}`].filter(Boolean).join('\n'),
+            badge: { label: n.type, tone: 'sky' },
+          })}
+        />
+      </FormSection>}
+
+      {activeTab === 'dialysis' && <FormSection title="Dialysis History" description="One entry per treatment. Weights in kg, fluid removed in litres." columns={1}>
+        <EntryList<DialysisSession>
+          noun="session"
+          empty="No dialysis recorded."
+          items={[...(formData.dialysis || [])].sort((a, b) => b.date.localeCompare(a.date))}
+          {...listProps('dialysis')}
+          note="Use Save changes to keep this on the record."
+          fields={[
+            { key: 'date', label: 'Date', type: 'date', required: true },
+            { key: 'modality', label: 'Modality', type: 'select', required: true, options: ['Haemodialysis', 'Haemodiafiltration', 'Peritoneal dialysis', 'Home haemodialysis'] },
+            { key: 'access', label: 'Access', type: 'select', required: true, options: ['AV fistula', 'AV graft', 'Tunnelled catheter', 'Non-tunnelled catheter', 'PD catheter'] },
+            { key: 'centre', label: 'Centre' },
+            { key: 'minutes', label: 'Duration (minutes)', type: 'number', min: 1, max: 1440 },
+            { key: 'dryWeight', label: 'Dry weight (kg)', type: 'number', min: 1, max: 400, step: 0.1 },
+            { key: 'preWeight', label: 'Weight before (kg)', type: 'number', min: 1, max: 400, step: 0.1 },
+            { key: 'postWeight', label: 'Weight after (kg)', type: 'number', min: 1, max: 400, step: 0.1 },
+            { key: 'preBp', label: 'BP before', placeholder: '140/90' },
+            { key: 'postBp', label: 'BP after', placeholder: '130/80' },
+            { key: 'ufVolume', label: 'Fluid removed (L)', type: 'number', min: 0, max: 30, step: 0.1 },
+            { key: 'ktv', label: 'Kt/V', type: 'number', min: 0, max: 5, step: 0.01, hint: 'Usual haemodialysis target is at least 1.2' },
+            { key: 'complications', label: 'Complications', full: true },
+            { key: 'notes', label: 'Notes', type: 'textarea', full: true },
+          ]}
+          summary={(d) => ({
+            title: `${d.date}, ${d.modality}`,
+            meta: [d.access, d.centre, d.preWeight && d.postWeight && `${d.preWeight} → ${d.postWeight} kg`, d.ufVolume && `UF ${d.ufVolume} L`, d.ktv && `Kt/V ${d.ktv}`, d.preBp && `BP ${d.preBp} → ${d.postBp || '?'}`],
+            note: [d.complications && `Complications: ${d.complications}`, d.notes].filter(Boolean).join('\n'),
+            badge: d.complications ? { label: 'Complication', tone: 'amber' } : undefined,
+          })}
+        />
+      </FormSection>}
+
+      {activeTab === 'transplants' && <FormSection title="Transplant History" description="Donor details are sensitive. A deceased donor is recorded by identifier only, never by name." columns={1}>
+        <EntryList<TransplantRecord>
+          noun="transplant"
+          empty="No transplants recorded."
+          items={formData.transplants || []}
+          {...listProps('transplants')}
+          note="Use Save changes to keep this on the record."
+          fields={[
+            { key: 'date', label: 'Transplant date', type: 'date', required: true },
+            { key: 'organ', label: 'Organ or tissue', type: 'select', required: true, options: ['Kidney', 'Liver', 'Heart', 'Lung', 'Pancreas', 'Intestine', 'Bone marrow or stem cells', 'Cornea'] },
+            { key: 'centre', label: 'Transplant centre', required: true },
+            { key: 'donorType', label: 'Donor type', type: 'select', required: true, options: ['Living, related', 'Living, unrelated', 'Deceased, brain death', 'Deceased, circulatory death'] },
+            { key: 'donorId', label: 'Donor identifier', required: true, hint: 'Registry or programme ID' },
+            { key: 'donorName', label: 'Donor name', when: isLiving },
+            { key: 'relationship', label: 'Relationship to patient', required: true, when: isLiving },
+            { key: 'donorAge', label: 'Donor age', type: 'number', min: 0, max: 100 },
+            { key: 'donorSex', label: 'Donor sex', type: 'select', options: ['Female', 'Male', 'Unknown'] },
+            { key: 'donorBloodType', label: 'Donor blood type', type: 'select', required: true, options: [...BLOOD_TYPES, 'Unknown'] },
+            { key: 'hlaMismatch', label: 'HLA mismatches (0–6)', type: 'number', min: 0, max: 6 },
+            { key: 'crossmatch', label: 'Crossmatch', type: 'select', options: ['Negative', 'Positive', 'Not done'] },
+            { key: 'donorCmv', label: 'Donor CMV', type: 'select', options: ['Positive', 'Negative', 'Unknown'] },
+            { key: 'recipientCmv', label: 'Patient CMV', type: 'select', options: ['Positive', 'Negative', 'Unknown'] },
+            { key: 'graftStatus', label: 'Graft status', type: 'select', required: true, options: ['Functioning', 'Delayed function', 'Rejection', 'Failed'] },
+            { key: 'graftEndDate', label: 'Graft failed on', type: 'date', required: true, when: (d) => d.graftStatus === 'Failed' },
+            { key: 'immunosuppression', label: 'Immunosuppression', type: 'textarea', full: true },
+            { key: 'notes', label: 'Notes', type: 'textarea', full: true },
+          ]}
+          // A deceased donor's name is never stored, even if typed before the type was changed.
+          onAdd={(t) => listProps('transplants').onAdd(withoutDeceasedName(t))}
+          onUpdate={(t) => listProps('transplants').onUpdate(withoutDeceasedName(t))}
+          summary={(t) => ({
+            title: `${t.organ}, ${t.date}`,
+            meta: [t.centre, t.donorType, t.donorName, t.relationship, `Donor ${t.donorId}`, `Donor blood ${t.donorBloodType}`, t.hlaMismatch && `${t.hlaMismatch} HLA mismatches`, t.crossmatch && `Crossmatch ${t.crossmatch.toLowerCase()}`],
+            note: [t.immunosuppression && `Immunosuppression: ${t.immunosuppression}`, t.notes].filter(Boolean).join('\n'),
+            badge: { label: t.graftStatus, tone: t.graftStatus === 'Functioning' ? 'green' : t.graftStatus === 'Failed' ? 'rose' : 'amber' },
+          })}
+        />
+      </FormSection>}
+    </EditPage>
+  );
 }

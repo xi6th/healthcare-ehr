@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
-import { useParams, useRouter } from 'next/navigation';
-import { User, Award, Calendar, Users, Activity, Save, X, ChevronLeft, Plus, Trash2 } from 'lucide-react';
+import { useParams } from 'next/navigation';
+import { Plus, Trash2 } from 'lucide-react';
 import { useMonitoring } from '@/contexts/MonitoringContext';
-import { Staff } from '@/data/mock';
+import { Staff, type ShiftEntry, type AssignmentEntry, type PerformanceReview } from '@/data/mock';
 
 const DEFAULT_STAFF: Staff = {
   id: '',
@@ -17,12 +17,26 @@ const DEFAULT_STAFF: Staff = {
   specialty: '',
   joinedDate: new Date().toISOString().split('T')[0]
 };
+import { EditPage } from '@/components/ui/EditPage';
+import { FormSection } from '@/components/ui/FormSection';
+import { Field, Input, Select } from '@/components/ui/Field';
+import { Button } from '@/components/ui/Button';
+import { EntryList } from '@/components/ui/EntryList';
+
+const RATINGS = ['Meets expectations', 'Needs improvement', 'Below expectations', 'Not assessed'];
+const COMPETENCIES = [
+  ['patientCare', 'Patient care'],
+  ['knowledge', 'Medical knowledge'],
+  ['practiceImprovement', 'Practice-based learning'],
+  ['communication', 'Communication'],
+  ['professionalism', 'Professionalism'],
+  ['systemsPractice', 'Systems-based practice'],
+] as const;
 
 export function StaffEdit() {
   const params = useParams();
   const id = params.id as string;
-  const router = useRouter();
-  const { staffMembers, addStaff, updateStaff } = useMonitoring();
+  const { staffMembers, addStaff, updateStaff, patients } = useMonitoring();
 
   // On /<entity>/new there is no [id] segment, so params.id is undefined.
   const isCreateMode = !id || id === 'new';
@@ -32,14 +46,28 @@ export function StaffEdit() {
     isCreateMode ? DEFAULT_STAFF : (existingStaff || staffMembers[0])
   );
 
+  const [initial] = useState(formData);
+  const dirty = JSON.stringify(formData) !== JSON.stringify(initial);
   const [activeTab, setActiveTab] = useState('profile');
 
+  // Add, edit and remove for the lists saved with the staff record.
+  function listProps<K extends 'shifts' | 'assignments' | 'reviews'>(key: K) {
+    type Item = NonNullable<Staff[K]>[number];
+    const change = (next: (list: Item[]) => Item[]) =>
+      setFormData(prev => ({ ...prev, [key]: next((prev[key] || []) as Item[]) }));
+    return {
+      onAdd: (item: Item) => change(list => [...list, item]),
+      onUpdate: (item: Item) => change(list => list.map(i => i.id === item.id ? item : i)),
+      onRemove: (rid: string) => change(list => list.filter(i => i.id !== rid)),
+    };
+  }
+
   const tabs = [
-    { id: 'profile', label: 'Profile', icon: User },
-    { id: 'credentials', label: 'Credentials', icon: Award },
-    { id: 'schedule', label: 'Schedule', icon: Calendar },
-    { id: 'assignments', label: 'Assignments', icon: Users },
-    { id: 'performance', label: 'Performance', icon: Activity }
+    { id: 'profile', label: 'Profile' },
+    { id: 'credentials', label: 'Credentials' },
+    { id: 'schedule', label: 'Schedule' },
+    { id: 'assignments', label: 'Assignments' },
+    { id: 'performance', label: 'Performance' },
   ];
 
   const handleSave = () => {
@@ -56,7 +84,6 @@ export function StaffEdit() {
         credentials: formData.credentials.filter(c => c.trim() !== '')
       });
     }
-    router.push('/staff');
   };
 
   const updateField = (field: keyof Staff, value: any) => {
@@ -85,241 +112,163 @@ export function StaffEdit() {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <div className="flex items-center gap-4">
-          <button
-            onClick={() => router.push('/staff')}
-            className="p-2 hover:bg-slate-100 rounded-full transition-colors"
-          >
-            <ChevronLeft className="w-6 h-6 text-slate-500" />
-          </button>
+    <EditPage
+      backLabel="Staff"
+      backHref="/staff"
+      redirectTo="/staff"
+      noun="staff member"
+      createLabel="Add Staff"
+      title={isCreateMode ? 'New Staff Member' : formData.name}
+      subtitle={`${formData.role} • ${formData.department}`}
+      isNew={isCreateMode}
+      dirty={dirty}
+      tabs={tabs}
+      tab={activeTab}
+      onTab={setActiveTab}
+      onSave={handleSave}
+      onDiscard={() => setFormData(initial)}
+    >
+      {activeTab === 'profile' && (
+        <>
+          <FormSection title="Personal Information">
+            <div className="col-span-full flex items-center gap-4">
+              <img src={formData.avatar} alt={formData.name || 'Staff'} className="h-20 w-20 rounded-full border border-line object-cover" />
+              <Button variant="secondary" size="sm">Change Photo</Button>
+            </div>
+          <Field label="Full Name">
+            <Input type="text" value={formData.name} onChange={(e) => updateField('name', e.target.value)} placeholder="John Doe" aria-label="Full Name" />
+          </Field>
+          <Field label="Role">
+            <Select value={formData.role} onChange={(e) => updateField('role', e.target.value)} aria-label="Role">
+              <option>Doctor</option>
+              <option>Nurse</option>
+              <option>Admin</option>
+              <option>Specialist</option>
+              <option>Technician</option>
+            </Select>
+          </Field>
+          <Field label="Department">
+            <Input type="text" value={formData.department} onChange={(e) => updateField('department', e.target.value)} placeholder="Emergency" aria-label="Department" />
+          </Field>
+          <Field label="Status">
+            <Select value={formData.status} onChange={(e) => updateField('status', e.target.value as Staff['status'])} aria-label="Status">
+              <option>Active</option>
+              <option>On Leave</option>
+              <option>Inactive</option>
+            </Select>
+          </Field>
+          <Field label="Specialty">
+            <Input type="text" value={formData.specialty || ''} onChange={(e) => updateField('specialty', e.target.value)} placeholder="Cardiology" aria-label="Specialty" />
+          </Field>
+          <Field label="Joined Date">
+            <Input type="date" value={formData.joinedDate} onChange={(e) => updateField('joinedDate', e.target.value)} aria-label="Joined Date" />
+          </Field>
+          </FormSection>
+          <FormSection title="Contact Info">
+          <Field label="Email">
+            <Input type="email" value={formData.email} onChange={(e) => updateField('email', e.target.value)} placeholder="john.doe@hospital.com" aria-label="Email" />
+          </Field>
+          <Field label="Phone">
+            <Input type="tel" value={formData.phone} onChange={(e) => updateField('phone', e.target.value)} placeholder="+1 (555) 000-0000" aria-label="Phone" />
+          </Field>
+          </FormSection>
+        </>
+      )}
+
+      {activeTab === 'credentials' && (
+        <FormSection title="Licenses & Certifications" columns={1}>
+          {formData.credentials.map((credential, idx) => (
+            <div key={idx} className="flex items-center gap-2">
+              <Input type="text" value={credential} onChange={(e) => updateCredential(idx, e.target.value)} placeholder={`Credential ${idx + 1}`} aria-label={`Credential ${idx + 1}`} />
+              <Button variant="danger" onClick={() => removeCredential(idx)} aria-label={`Remove credential ${idx + 1}`} icon={<Trash2 size={15} />} />
+            </div>
+          ))}
           <div>
-            <h1 className="text-2xl font-bold text-slate-900">
-              {isCreateMode ? 'New Staff Member' : formData.name}
-            </h1>
-            <p className="text-slate-500 text-sm">
-              {formData.role} • {formData.department}
-            </p>
+            <Button variant="secondary" size="sm" onClick={addCredential} icon={<Plus size={14} />}>Add Credential</Button>
           </div>
-        </div>
-        <div className="flex gap-3">
-          <button
-            onClick={() => router.push('/staff')}
-            className="px-4 py-2 border border-slate-200 rounded-lg text-slate-600 text-sm font-medium hover:bg-slate-50 flex items-center gap-2"
-          >
-            <X className="w-4 h-4" /> Cancel
-          </button>
-          <button
-            onClick={handleSave}
-            className="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 flex items-center gap-2 shadow-sm"
-          >
-            <Save className="w-4 h-4" /> {isCreateMode ? 'Add Staff' : 'Save Changes'}
-          </button>
-        </div>
-      </div>
+        </FormSection>
+      )}
 
-      <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-        <div className="border-b border-slate-200 overflow-x-auto">
-          <div className="flex">
-            {tabs.map(tab => (
-              <button
-                key={tab.id}
-                onClick={() => setActiveTab(tab.id)}
-                className={`flex items-center gap-2 px-6 py-4 text-sm font-medium whitespace-nowrap transition-colors border-b-2 ${
-                  activeTab === tab.id
-                    ? 'border-blue-500 text-blue-600 bg-blue-50/50'
-                    : 'border-transparent text-slate-500 hover:text-slate-700 hover:bg-slate-50'
-                }`}
-              >
-                <tab.icon className="w-4 h-4" />
-                {tab.label}
-              </button>
-            ))}
-          </div>
-        </div>
+      {activeTab === 'schedule' && <FormSection title="Shift Schedule" description="Shifts and on-call cover. An end time earlier than the start runs past midnight." columns={1}>
+        <EntryList<ShiftEntry>
+          noun="shift"
+          empty="No shifts scheduled."
+          items={[...(formData.shifts || [])].sort((a, b) => `${a.date}${a.start}`.localeCompare(`${b.date}${b.start}`))}
+          {...listProps('shifts')}
+          note="Use Save changes to keep this on the staff record."
+          fields={[
+            { key: 'date', label: 'Date', type: 'date', required: true },
+            { key: 'shiftType', label: 'Shift type', type: 'select', required: true, options: ['Day', 'Evening', 'Night', 'On-call'] },
+            { key: 'start', label: 'Start', type: 'time', required: true },
+            { key: 'end', label: 'End', type: 'time', required: true },
+            { key: 'unit', label: 'Unit or location', required: true },
+            { key: 'notes', label: 'Notes', full: true },
+          ]}
+          summary={(x) => {
+            const minutes = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3));
+            const hours = ((minutes(x.end) - minutes(x.start) + 1440) % 1440) / 60;
+            return {
+              title: `${x.date}, ${x.start} to ${x.end}`,
+              meta: [x.unit, `${Number(hours.toFixed(1))} h`, x.notes],
+              badge: { label: x.shiftType, tone: x.shiftType === 'On-call' ? 'amber' : 'sky' },
+            };
+          }}
+        />
+      </FormSection>}
 
-        <div className="p-6">
-          {activeTab === 'profile' && (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div className="space-y-4">
-                <h3 className="font-semibold text-slate-900 border-b pb-2">
-                  Personal Information
-                </h3>
-                <div className="flex items-center gap-4 mb-4">
-                  <img
-                    src={formData.avatar}
-                    alt={formData.name || 'Staff'}
-                    className="w-20 h-20 rounded-full object-cover border-2 border-slate-200"
-                  />
-                  <button className="text-sm text-blue-600 font-medium hover:text-blue-700">
-                    Change Photo
-                  </button>
-                </div>
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-sm font-medium text-slate-700 mb-1">
-                      Full Name
-                    </label>
-                    <input
-                      type="text"
-                      value={formData.name}
-                      onChange={(e) => updateField('name', e.target.value)}
-                      className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm focus:ring-blue-500 focus:border-blue-500"
-                      placeholder="John Doe"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium text-slate-700 mb-1">
-                      Role
-                    </label>
-                    <select
-                      value={formData.role}
-                      onChange={(e) => updateField('role', e.target.value)}
-                      className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm focus:ring-blue-500 focus:border-blue-500"
-                    >
-                      <option>Doctor</option>
-                      <option>Nurse</option>
-                      <option>Admin</option>
-                      <option>Specialist</option>
-                      <option>Technician</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium text-slate-700 mb-1">
-                      Department
-                    </label>
-                    <input
-                      type="text"
-                      value={formData.department}
-                      onChange={(e) => updateField('department', e.target.value)}
-                      className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm focus:ring-blue-500 focus:border-blue-500"
-                      placeholder="Emergency"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium text-slate-700 mb-1">
-                      Status
-                    </label>
-                    <select
-                      value={formData.status}
-                      onChange={(e) => updateField('status', e.target.value as Staff['status'])}
-                      className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm focus:ring-blue-500 focus:border-blue-500"
-                    >
-                      <option>Active</option>
-                      <option>On Leave</option>
-                      <option>Inactive</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium text-slate-700 mb-1">
-                      Specialty
-                    </label>
-                    <input
-                      type="text"
-                      value={formData.specialty || ''}
-                      onChange={(e) => updateField('specialty', e.target.value)}
-                      className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm focus:ring-blue-500 focus:border-blue-500"
-                      placeholder="Cardiology"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium text-slate-700 mb-1">
-                      Joined Date
-                    </label>
-                    <input
-                      type="date"
-                      value={formData.joinedDate}
-                      onChange={(e) => updateField('joinedDate', e.target.value)}
-                      className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm focus:ring-blue-500 focus:border-blue-500"
-                    />
-                  </div>
-                </div>
-              </div>
-              <div className="space-y-4">
-                <h3 className="font-semibold text-slate-900 border-b pb-2">
-                  Contact Info
-                </h3>
-                <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1">
-                    Email
-                  </label>
-                  <input
-                    type="email"
-                    value={formData.email}
-                    onChange={(e) => updateField('email', e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm focus:ring-blue-500 focus:border-blue-500"
-                    placeholder="john.doe@hospital.com"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1">
-                    Phone
-                  </label>
-                  <input
-                    type="tel"
-                    value={formData.phone}
-                    onChange={(e) => updateField('phone', e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm focus:ring-blue-500 focus:border-blue-500"
-                    placeholder="+1 (555) 000-0000"
-                  />
-                </div>
-              </div>
-            </div>
-          )}
+      {activeTab === 'assignments' && <FormSection title="Patient Assignments" description="Who this person looks after, with an I-PASS handoff for each patient." columns={1}>
+        <EntryList<AssignmentEntry>
+          noun="assignment"
+          empty="No patients assigned."
+          items={formData.assignments || []}
+          {...listProps('assignments')}
+          note="Use Save changes to keep this on the staff record."
+          fields={[
+            { key: 'patientId', label: 'Patient', type: 'select', required: true, options: patients.map(p => ({ value: p.id, label: `${p.name} (${p.mrn})` })) },
+            { key: 'role', label: 'Role for this patient', type: 'select', required: true, options: ['Attending', 'Primary nurse', 'Consultant', 'Resident', 'Care coordinator'] },
+            { key: 'acuity', label: 'Acuity', type: 'select', required: true, options: ['Low', 'Moderate', 'High', 'Critical'] },
+            { key: 'illnessSeverity', label: 'Illness severity (I-PASS)', type: 'select', required: true, options: ['Stable', 'Watcher', 'Unstable'] },
+            { key: 'start', label: 'From', type: 'date', required: true },
+            { key: 'end', label: 'Until', type: 'date' },
+            { key: 'summary', label: 'Patient summary', type: 'textarea', required: true, full: true },
+            { key: 'actions', label: 'Action list', type: 'textarea', full: true },
+            { key: 'contingency', label: 'Situation awareness and contingency plans', type: 'textarea', full: true },
+          ]}
+          summary={(x) => {
+            const p = patients.find(q => q.id === x.patientId);
+            return {
+              title: p ? `${p.name} (${p.mrn})` : 'Unknown patient',
+              meta: [x.role, `Acuity: ${x.acuity}`, `from ${x.start}`, x.end && `until ${x.end}`],
+              note: [x.summary, x.actions && `Actions: ${x.actions}`, x.contingency && `Contingency: ${x.contingency}`].filter(Boolean).join('\n'),
+              badge: { label: x.illnessSeverity, tone: x.illnessSeverity === 'Unstable' ? 'rose' : x.illnessSeverity === 'Watcher' ? 'amber' : 'green' },
+            };
+          }}
+        />
+      </FormSection>}
 
-          {activeTab === 'credentials' && (
-            <div className="space-y-4">
-              <h3 className="font-semibold text-slate-900 border-b pb-2">
-                Licenses & Certifications
-              </h3>
-              <div className="space-y-2">
-                {formData.credentials.map((cred, idx) => (
-                  <div key={idx} className="flex gap-2">
-                    <input
-                      type="text"
-                      value={cred}
-                      onChange={(e) => updateCredential(idx, e.target.value)}
-                      className="flex-1 px-3 py-2 rounded-lg border border-slate-200 text-sm focus:ring-blue-500 focus:border-blue-500"
-                      placeholder={`Credential ${idx + 1}`}
-                    />
-                    <button
-                      onClick={() => removeCredential(idx)}
-                      className="text-red-500 hover:text-red-700 px-2"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
-                  </div>
-                ))}
-              </div>
-              <button
-                onClick={addCredential}
-                className="text-sm text-blue-600 font-medium hover:text-blue-700 flex items-center gap-1"
-              >
-                <Plus className="w-4 h-4" /> Add Credential
-              </button>
-            </div>
-          )}
-
-          {activeTab === 'schedule' && (
-            <div className="text-center py-12 text-slate-500">
-              Schedule management placeholder
-            </div>
-          )}
-
-          {activeTab === 'assignments' && (
-            <div className="text-center py-12 text-slate-500">
-              Patient assignments placeholder
-            </div>
-          )}
-
-          {activeTab === 'performance' && (
-            <div className="text-center py-12 text-slate-500">
-              Performance metrics placeholder
-            </div>
-          )}
-        </div>
-      </div>
-    </div>
+      {activeTab === 'performance' && <FormSection title="Practice Evaluations" description="Periodic review across six common competencies. Use the measures your organisation has set." columns={1}>
+        <EntryList<PerformanceReview>
+          noun="evaluation"
+          empty="No evaluations recorded."
+          items={formData.reviews || []}
+          {...listProps('reviews')}
+          note="Use Save changes to keep this on the staff record."
+          fields={[
+            { key: 'periodStart', label: 'Period from', type: 'date', required: true },
+            { key: 'periodEnd', label: 'Period to', type: 'date', required: true },
+            { key: 'reviewer', label: 'Reviewer', required: true, full: true },
+            ...COMPETENCIES.map(([key, label]) => ({ key, label, type: 'select' as const, required: true, options: RATINGS })),
+            { key: 'outcome', label: 'Outcome', type: 'select', required: true, full: true, options: ['Continue current privileges', 'Focused review (FPPE)', 'Limit or suspend privileges'] },
+            { key: 'comments', label: 'Comments', type: 'textarea', full: true },
+          ]}
+          summary={(x) => ({
+            title: `${x.periodStart} to ${x.periodEnd}`,
+            meta: [`Reviewed by ${x.reviewer}`, ...COMPETENCIES.map(([key, label]) => `${label}: ${x[key]}`)],
+            note: x.comments,
+            badge: { label: x.outcome, tone: x.outcome.startsWith('Continue') ? 'green' : x.outcome.startsWith('Focused') ? 'amber' : 'rose' },
+          })}
+        />
+      </FormSection>}
+    </EditPage>
   );
 }

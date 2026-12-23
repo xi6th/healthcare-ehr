@@ -1,8 +1,7 @@
 import React, { useState } from 'react';
-import { useParams, useRouter } from 'next/navigation';
-import { TestTube, FileText, Activity, Clock, Save, X, ChevronLeft } from 'lucide-react';
+import { useParams } from 'next/navigation';
 import { useMonitoring } from '@/contexts/MonitoringContext';
-import { LabResult } from '@/data/mock';
+import { LabResult, type LabCorrection } from '@/data/mock';
 
 const DEFAULT_LAB_RESULT: LabResult = {
   id: '',
@@ -16,11 +15,14 @@ const DEFAULT_LAB_RESULT: LabResult = {
   doctorNotes: '',
   orderedBy: 'Dr. Smith'
 };
+import { EditPage } from '@/components/ui/EditPage';
+import { FormSection, Placeholder } from '@/components/ui/FormSection';
+import { Field, Input, Select, Textarea } from '@/components/ui/Field';
+import { EntryList } from '@/components/ui/EntryList';
 
 export function LabResultEdit() {
   const params = useParams();
   const id = params.id as string;
-  const router = useRouter();
   const { labResults, addLabResult, updateLabResult } = useMonitoring();
 
   // On /<entity>/new there is no [id] segment, so params.id is undefined.
@@ -31,13 +33,17 @@ export function LabResultEdit() {
     isCreateMode ? DEFAULT_LAB_RESULT : (existingLabResult || labResults[0])
   );
 
+  const [initial] = useState(formData);
+  const dirty = JSON.stringify(formData) !== JSON.stringify(initial);
   const [activeTab, setActiveTab] = useState('details');
 
+  const previous = labResults.filter(l => l.patientId === formData.patientId && l.testName === formData.testName && l.id !== formData.id);
+
   const tabs = [
-    { id: 'details', label: 'Test Details', icon: TestTube },
-    { id: 'results', label: 'Results', icon: Activity },
-    { id: 'annotations', label: 'Annotations', icon: FileText },
-    { id: 'history', label: 'History', icon: Clock }
+    { id: 'details', label: 'Test Details' },
+    { id: 'results', label: 'Results' },
+    { id: 'annotations', label: 'Annotations' },
+    { id: 'history', label: 'History' },
   ];
 
   const handleSave = () => {
@@ -51,7 +57,6 @@ export function LabResultEdit() {
     } else {
       updateLabResult(formData);
     }
-    router.push('/labs');
   };
 
   const updateField = (field: keyof LabResult, value: any) => {
@@ -59,202 +64,98 @@ export function LabResultEdit() {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <div className="flex items-center gap-4">
-          <button
-            onClick={() => router.push('/labs')}
-            className="p-2 hover:bg-slate-100 rounded-full transition-colors"
-          >
-            <ChevronLeft className="w-6 h-6 text-slate-500" />
-          </button>
-          <div>
-            <h1 className="text-2xl font-bold text-slate-900">
-              {isCreateMode ? 'New Lab Result' : 'Edit Lab Result'}
-            </h1>
-            <p className="text-slate-500 text-sm">
-              {formData.testName || 'Unnamed Test'} • {formData.status}
-            </p>
-          </div>
-        </div>
-        <div className="flex gap-3">
-          <button
-            onClick={() => router.push('/labs')}
-            className="px-4 py-2 border border-slate-200 rounded-lg text-slate-600 text-sm font-medium hover:bg-slate-50 flex items-center gap-2"
-          >
-            <X className="w-4 h-4" /> Cancel
-          </button>
-          <button
-            onClick={handleSave}
-            className="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 flex items-center gap-2 shadow-sm"
-          >
-            <Save className="w-4 h-4" /> {isCreateMode ? 'Create Lab Result' : 'Save Changes'}
-          </button>
-        </div>
-      </div>
+    <EditPage
+      backLabel="Lab Results"
+      backHref="/labs"
+      redirectTo="/labs"
+      noun="lab result"
+      title={isCreateMode ? 'New Lab Result' : 'Edit Lab Result'}
+      subtitle={`${formData.testName || 'Unnamed Test'} • ${formData.status}`}
+      isNew={isCreateMode}
+      dirty={dirty}
+      tabs={tabs}
+      tab={activeTab}
+      onTab={setActiveTab}
+      onSave={handleSave}
+      onDiscard={() => setFormData(initial)}
+    >
+      {activeTab === 'details' && (
+        <FormSection title="Test Information">
+          <Field label="Patient ID">
+            <Input type="text" value={formData.patientId} onChange={(e) => updateField('patientId', e.target.value)} placeholder="P001" aria-label="Patient ID" />
+          </Field>
+          <Field label="Test Name">
+            <Input type="text" value={formData.testName} onChange={(e) => updateField('testName', e.target.value)} placeholder="CBC with Diff" aria-label="Test Name" />
+          </Field>
+          <Field label="Date">
+            <Input type="date" value={formData.date} onChange={(e) => updateField('date', e.target.value)} aria-label="Date" />
+          </Field>
+          <Field label="Status">
+            <Select value={formData.status} onChange={(e) => updateField('status', e.target.value as 'Pending' | 'Completed' | 'Reviewed')} aria-label="Status">
+              <option>Pending</option>
+              <option>Completed</option>
+              <option>Reviewed</option>
+            </Select>
+          </Field>
+          <Field label="Ordered By" span="full">
+            <Input type="text" value={formData.orderedBy} onChange={(e) => updateField('orderedBy', e.target.value)} placeholder="Dr. Smith" aria-label="Ordered By" />
+          </Field>
+        </FormSection>
+      )}
 
-      <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-        <div className="border-b border-slate-200 overflow-x-auto">
-          <div className="flex">
-            {tabs.map(tab => (
-              <button
-                key={tab.id}
-                onClick={() => setActiveTab(tab.id)}
-                className={`flex items-center gap-2 px-6 py-4 text-sm font-medium whitespace-nowrap transition-colors border-b-2 ${
-                  activeTab === tab.id
-                    ? 'border-blue-500 text-blue-600 bg-blue-50/50'
-                    : 'border-transparent text-slate-500 hover:text-slate-700 hover:bg-slate-50'
-                }`}
-              >
-                <tab.icon className="w-4 h-4" />
-                {tab.label}
-              </button>
-            ))}
-          </div>
-        </div>
+      {activeTab === 'results' && (
+        <FormSection title="Result Values" columns={3}>
+          <Field label="Value">
+            <Input type="text" value={formData.value || ''} onChange={(e) => updateField('value', e.target.value)} placeholder="e.g., 4.5" aria-label="Value" />
+          </Field>
+          <Field label="Unit">
+            <Input type="text" value={formData.unit || ''} onChange={(e) => updateField('unit', e.target.value)} placeholder="e.g., million/uL" aria-label="Unit" />
+          </Field>
+          <Field label="Reference Range">
+            <Input type="text" value={formData.range || ''} onChange={(e) => updateField('range', e.target.value)} placeholder="e.g., 4.5-11.0" aria-label="Reference Range" />
+          </Field>
+        </FormSection>
+      )}
 
-        <div className="p-6">
-          {activeTab === 'details' && (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div className="space-y-4">
-                <h3 className="font-semibold text-slate-900 border-b pb-2">
-                  Test Information
-                </h3>
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-sm font-medium text-slate-700 mb-1">
-                      Patient ID
-                    </label>
-                    <input
-                      type="text"
-                      value={formData.patientId}
-                      onChange={(e) => updateField('patientId', e.target.value)}
-                      className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm focus:ring-blue-500 focus:border-blue-500"
-                      placeholder="P001"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium text-slate-700 mb-1">
-                      Test Name
-                    </label>
-                    <input
-                      type="text"
-                      value={formData.testName}
-                      onChange={(e) => updateField('testName', e.target.value)}
-                      className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm focus:ring-blue-500 focus:border-blue-500"
-                      placeholder="CBC with Diff"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium text-slate-700 mb-1">
-                      Date
-                    </label>
-                    <input
-                      type="date"
-                      value={formData.date}
-                      onChange={(e) => updateField('date', e.target.value)}
-                      className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm focus:ring-blue-500 focus:border-blue-500"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium text-slate-700 mb-1">
-                      Status
-                    </label>
-                    <select
-                      value={formData.status}
-                      onChange={(e) => updateField('status', e.target.value as 'Pending' | 'Completed' | 'Reviewed')}
-                      className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm focus:ring-blue-500 focus:border-blue-500"
-                    >
-                      <option>Pending</option>
-                      <option>Completed</option>
-                      <option>Reviewed</option>
-                    </select>
-                  </div>
-                  <div className="col-span-2">
-                    <label className="block text-sm font-medium text-slate-700 mb-1">
-                      Ordered By
-                    </label>
-                    <input
-                      type="text"
-                      value={formData.orderedBy}
-                      onChange={(e) => updateField('orderedBy', e.target.value)}
-                      className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm focus:ring-blue-500 focus:border-blue-500"
-                      placeholder="Dr. Smith"
-                    />
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
+      {activeTab === 'annotations' && (
+        <FormSection title="Doctor Notes" columns={1}>
+          <Textarea value={formData.doctorNotes || ''} onChange={(e) => updateField('doctorNotes', e.target.value)} rows={6} placeholder="Add clinical notes or observations..." aria-label="Doctor notes" />
+        </FormSection>
+      )}
 
-          {activeTab === 'results' && (
-            <div className="space-y-4">
-              <h3 className="font-semibold text-slate-900 border-b pb-2">
-                Result Values
-              </h3>
-              <div className="grid grid-cols-3 gap-4">
-                <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1">
-                    Value
-                  </label>
-                  <input
-                    type="text"
-                    value={formData.value || ''}
-                    onChange={(e) => updateField('value', e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm focus:ring-blue-500 focus:border-blue-500"
-                    placeholder="e.g., 4.5"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1">
-                    Unit
-                  </label>
-                  <input
-                    type="text"
-                    value={formData.unit || ''}
-                    onChange={(e) => updateField('unit', e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm focus:ring-blue-500 focus:border-blue-500"
-                    placeholder="e.g., million/uL"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1">
-                    Reference Range
-                  </label>
-                  <input
-                    type="text"
-                    value={formData.range || ''}
-                    onChange={(e) => updateField('range', e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm focus:ring-blue-500 focus:border-blue-500"
-                    placeholder="e.g., 4.5-11.0"
-                  />
-                </div>
-              </div>
-            </div>
-          )}
-
-          {activeTab === 'annotations' && (
-            <div className="space-y-4">
-              <h3 className="font-semibold text-slate-900 border-b pb-2">
-                Doctor Notes
-              </h3>
-              <textarea
-                value={formData.doctorNotes || ''}
-                onChange={(e) => updateField('doctorNotes', e.target.value)}
-                rows={6}
-                className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm focus:ring-blue-500 focus:border-blue-500"
-                placeholder="Add clinical notes or observations..."
-              />
-            </div>
-          )}
-
-          {activeTab === 'history' && (
-            <div className="text-center py-12 text-slate-500">
-              No previous test history available.
-            </div>
-          )}
-        </div>
-      </div>
-    </div>
+      {activeTab === 'history' && <>
+        <FormSection title="Previous Results" description="Earlier results of this test for the same patient." columns={1}>
+          {previous.length === 0 ? <Placeholder>No other results of this test for this patient.</Placeholder> : <ul className="divide-y divide-line rounded-xl border border-line">
+            {previous.map(l => <li key={l.id} className="flex flex-wrap justify-between gap-2 px-4 py-3 text-[13.5px]">
+              <span className="font-semibold">{l.date}</span>
+              <span className="text-fg-muted">{[l.value, l.unit].filter(Boolean).join(' ') || 'No value'} · {l.status}</span>
+            </li>)}
+          </ul>}
+        </FormSection>
+        <FormSection title="Corrected Reports" description="Keep the original value alongside the correction, and tell the ordering provider." columns={1}>
+          <EntryList<LabCorrection>
+            noun="correction"
+            empty="This report has not been corrected."
+            items={formData.corrections || []}
+            onAdd={(item) => setFormData(prev => ({ ...prev, value: item.correctedValue, corrections: [...(prev.corrections || []), item] }))}
+            note="Adding a correction also updates the result value. Use Save changes to keep it."
+            fields={[
+              { key: 'date', label: 'Corrected on', type: 'datetime-local', required: true },
+              { key: 'correctedBy', label: 'Corrected by', required: true },
+              { key: 'previousValue', label: 'Original value', required: true, initial: formData.value },
+              { key: 'correctedValue', label: 'Corrected value', required: true },
+              { key: 'notifiedTo', label: 'Provider notified', required: true, initial: formData.orderedBy },
+              { key: 'reason', label: 'Reason', type: 'textarea', required: true, full: true },
+            ]}
+            summary={(x) => ({
+              title: `${x.previousValue} → ${x.correctedValue}`,
+              meta: [x.date.replace('T', ' '), `by ${x.correctedBy}`, `notified ${x.notifiedTo}`],
+              note: x.reason,
+              badge: { label: 'Corrected', tone: 'amber' },
+            })}
+          />
+        </FormSection>
+      </>}
+    </EditPage>
   );
 }
