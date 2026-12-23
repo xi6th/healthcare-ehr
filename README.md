@@ -70,6 +70,12 @@ All names and records shown are demo data.
   </tr>
 </table>
 
+### Live vitals in fullscreen
+
+Readings refresh every 3 seconds, and the view follows the light or dark theme. All readings are simulated.
+
+![Animated fullscreen live vitals, switching from light to dark theme](docs/screenshots/live-vitals.gif)
+
 ### Patient record and transplant history
 
 <table>
@@ -182,7 +188,7 @@ Patient records hold dialysis sessions and transplant histories with donor detai
 
 ### Live vitals
 
-Heart rate, blood pressure, temperature, SpO2 and respiratory rate for monitored patients, refreshed every 3 seconds, with a fullscreen mode. The readings are **randomly simulated**, not from any device.
+Heart rate, blood pressure, temperature, SpO2 and respiratory rate for monitored patients, refreshed every 3 seconds, with a fullscreen mode that has its own theme switch. The readings are **randomly simulated**, not from any device.
 
 ### AI-assisted clinical notes
 
